@@ -1,0 +1,94 @@
+{
+  "name": "thermal-event-v2",
+  "seed": 20261015,
+  "base_port": 9000,
+  "request_interval_ms": 5000,
+  "warmup_s": 60,
+  "device_model": "../modelos/device-model.json",
+  "event_models": {
+    "pre_disaster": "../modelos/event-pre-disaster.json",
+    "disaster": "../modelos/event-disaster.json",
+    "post_disaster": "../modelos/event-post-disaster.json",
+    "energy_failure": "../modelos/event-energy-failure.json",
+    "network_failure": "../modelos/event-network-failure.json",
+    "benign_congestion": "../modelos/event-benign-congestion.json",
+    "benign_heating": "../modelos/event-benign-heating.json"
+  },
+  "runs": 8,
+  "runs_without_disaster": 1,
+  "states": ["normal", "pre_disaster", "disaster", "post_disaster"],
+  "phase_duration_range_s": {"normal": [240, 360], "pre_disaster": [210, 330], "disaster": [240, 360], "post_disaster": [240, 360]},
+  "normal_only_duration_range_s": [1200, 1200],
+  "transitions": {
+    "pre_disaster": {
+      "gradual": {"phase_fraction_range": [0.4, 0.7]}
+    },
+    "disaster": {
+      "abrupt": {"duration_range_s": [20, 45]}
+    },
+    "post_disaster": {
+      "free": {"duration_range_s": [60, 150]}
+    }
+  },
+  "intensity": {
+    "level_ranges": {"free": [0.7, 1.3]},
+    "device_factor_range": [0.85, 1.15],
+    "max_drop_percentage": 60.0,
+    "effect": {
+      "pre_disaster": {
+        "temperature_range": [4, 8],
+        "drop_percentage": 8,
+        "battery_idle_discharge": 0.2,
+        "battery_transmit_discharge": 0.06
+      },
+      "disaster": {
+        "temperature_range": [8, 16],
+        "drop_percentage": 35,
+        "battery_idle_discharge": 4,
+        "battery_transmit_discharge": 0.1
+      },
+      "post_disaster": {
+        "temperature_range": [5, 8],
+        "drop_percentage": 10,
+        "battery_idle_discharge": 0,
+        "battery_transmit_discharge": 0
+      }
+    }
+  },
+  "topology": {
+    "gateways": [
+      {"latitude": -18.9186, "longitude": -48.2772},
+      {"latitude": -18.9246, "longitude": -48.2732}
+    ],
+    "radius_degrees": 0.005,
+    "devices_per_gateway_range": [4, 6],
+    "min_affected_devices": 2,
+    "epicenter_offset_degrees": 0.006
+  },
+  "device_variation": {
+    "battery_charge_range": [60, 100],
+    "temperature_min_range": [19, 21],
+    "temperature_max_range": [31, 33],
+    "discharge_factor_range": [0.5, 1.5]
+  },
+  "failures": {
+    "energy": {"probability": 50, "start_range_s": [45, 150]},
+    "network": {"probability": 60, "start_range_s": [45, 90], "duration_range_s": [40, 90]}
+  },
+  "benign_events": {
+    "duration_range_s": [40, 80],
+    "congestion": {
+      "count_range_normal_only": [2, 3],
+      "probability": 70,
+      "count_range": [1, 2],
+      "drop_percentage_range": [30, 60]
+    },
+    "heating": {
+      "count_range_normal_only": [1, 2],
+      "probability": 60,
+      "count_range": [1, 1],
+      "temperature_min_range": [29, 33],
+      "temperature_increase_range": [8, 12]
+    }
+  }
+}
