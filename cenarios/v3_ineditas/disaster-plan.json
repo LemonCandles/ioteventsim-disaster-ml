@@ -1,0 +1,163 @@
+{
+  "name": "thermal-event-v3-unseen",
+  "seed": 20262000,
+  "repetitions": 5,
+  "base_port": 10000,
+  "request_interval_ms": 5000,
+  "warmup_s": 120,
+  "device_model": "../modelos/device-model.json",
+  "event_models": {
+    "pre_disaster": "../modelos/event-pre-disaster.json",
+    "disaster": "../modelos/event-disaster.json",
+    "post_disaster": "../modelos/event-post-disaster.json",
+    "energy_failure": "../modelos/event-energy-failure.json",
+    "network_failure": "../modelos/event-network-failure.json",
+    "benign_congestion": "../modelos/event-benign-congestion.json",
+    "benign_heating": "../modelos/event-benign-heating.json"
+  },
+  "compositions": {
+    "normal": ["normal"],
+    "normal_disaster": ["normal", "disaster"],
+    "alert_without_disaster": ["normal", "pre_disaster", "normal"],
+    "without_recovery": ["normal", "pre_disaster", "disaster"],
+    "sudden_with_recovery": ["normal", "disaster", "post_disaster"],
+    "full_cycle": ["normal", "pre_disaster", "disaster", "post_disaster"],
+    "start_in_pre_disaster": ["pre_disaster", "disaster"],
+    "start_in_disaster": ["disaster", "post_disaster"]
+  },
+  "phase_duration_range_s": {"normal": [240, 360], "pre_disaster": [210, 330], "disaster": [240, 360], "post_disaster": [240, 360]},
+  "normal_only_duration_range_s": [600, 900],
+  "transitions": {
+    "pre_disaster": {
+      "fast": {"phase_fraction_range": [0.15, 0.3]},
+      "gradual": {"phase_fraction_range": [0.4, 0.7]},
+      "slow": {"phase_fraction_range": [0.8, 1.0]}
+    },
+    "disaster": {
+      "abrupt": {"duration_range_s": [20, 45]},
+      "progressive": {"phase_fraction_range": [0.25, 0.45]}
+    },
+    "post_disaster": {
+      "fast": {"phase_fraction_range": [0.15, 0.3]},
+      "free": {"duration_range_s": [60, 150]},
+      "slow": {"phase_fraction_range": [0.5, 0.7]}
+    },
+    "normal": {
+      "free": {"duration_range_s": [60, 150]}
+    }
+  },
+  "default_transitions": {"pre_disaster": "gradual", "disaster": "abrupt", "post_disaster": "free", "normal": "free"},
+  "intensity": {
+    "level_ranges": {"low": [0.7, 0.9], "medium": [0.9, 1.1], "high": [1.1, 1.3], "free": [0.7, 1.3]},
+    "device_factor_range": [0.85, 1.15],
+    "max_drop_percentage": 60.0,
+    "effect": {
+      "pre_disaster": {
+        "temperature_range": [4, 8],
+        "drop_percentage": 8,
+        "battery_idle_discharge": 0.2,
+        "battery_transmit_discharge": 0.06
+      },
+      "disaster": {
+        "temperature_range": [8, 16],
+        "drop_percentage": 35,
+        "battery_idle_discharge": 4,
+        "battery_transmit_discharge": 0.1
+      },
+      "post_disaster": {
+        "temperature_range": [5, 8],
+        "drop_percentage": 10,
+        "battery_idle_discharge": 0,
+        "battery_transmit_discharge": 0
+      }
+    }
+  },
+  "topology": {
+    "gateways": [
+      {"latitude": -18.9186, "longitude": -48.2772},
+      {"latitude": -18.9246, "longitude": -48.2732}
+    ],
+    "radius_degrees": 0.005,
+    "devices_per_gateway_range": [4, 6],
+    "min_affected_devices": 2,
+    "epicenter_offset_degrees": 0.006
+  },
+  "device_variation": {
+    "battery_charge_range": [60, 100],
+    "temperature_min_range": [19, 21],
+    "temperature_max_range": [31, 33],
+    "discharge_factor_range": [0.5, 1.5]
+  },
+  "failures": {
+    "energy": {"probability": 50, "start_range_s": [45, 150]},
+    "network": {"probability": 60, "start_range_s": [45, 90], "duration_range_s": [40, 90]}
+  },
+  "benign_events": {
+    "duration_range_s": [40, 80],
+    "congestion": {
+      "count_range_normal_only": [2, 3],
+      "probability": 70,
+      "count_range": [1, 2],
+      "drop_percentage_range": [30, 60]
+    },
+    "heating": {
+      "count_range_normal_only": [1, 2],
+      "probability": 60,
+      "count_range": [1, 1],
+      "temperature_min_range": [29, 33],
+      "temperature_increase_range": [8, 12]
+    }
+  },
+  "repetitions_without_benign_events": [1],
+  "planned_runs": {
+    "normal_disaster": [
+      {"intensity": "low", "disaster": "progressive"},
+      {"intensity": "high", "disaster": "abrupt"},
+      {"intensity": "high", "disaster": "progressive"},
+      {"intensity": "medium", "disaster": "progressive"},
+      {"intensity": "low", "disaster": "abrupt"}
+    ],
+    "alert_without_disaster": [
+      {"intensity": "high", "pre_disaster": "slow"},
+      {"intensity": "medium", "pre_disaster": "fast"},
+      {"intensity": "low", "pre_disaster": "fast"},
+      {"intensity": "medium", "pre_disaster": "slow"},
+      {"intensity": "high", "pre_disaster": "gradual"}
+    ],
+    "without_recovery": [
+      {"intensity": "low", "pre_disaster": "gradual", "disaster": "abrupt"},
+      {"intensity": "medium", "pre_disaster": "fast", "disaster": "progressive"},
+      {"intensity": "medium", "pre_disaster": "slow", "disaster": "abrupt"},
+      {"intensity": "high", "pre_disaster": "gradual", "disaster": "progressive"},
+      {"intensity": "high", "pre_disaster": "slow", "disaster": "abrupt"}
+    ],
+    "sudden_with_recovery": [
+      {"intensity": "high", "disaster": "abrupt", "post_disaster": "free"},
+      {"intensity": "low", "disaster": "progressive", "post_disaster": "fast"},
+      {"intensity": "medium", "disaster": "abrupt", "post_disaster": "free"},
+      {"intensity": "high", "disaster": "progressive", "post_disaster": "fast"},
+      {"intensity": "medium", "disaster": "progressive", "post_disaster": "slow"}
+    ],
+    "full_cycle": [
+      {"intensity": "high", "pre_disaster": "fast", "disaster": "abrupt", "post_disaster": "fast"},
+      {"intensity": "low", "pre_disaster": "gradual", "disaster": "progressive", "post_disaster": "slow"},
+      {"intensity": "medium", "pre_disaster": "gradual", "disaster": "abrupt", "post_disaster": "fast"},
+      {"intensity": "high", "pre_disaster": "fast", "disaster": "abrupt", "post_disaster": "slow"},
+      {"intensity": "low", "pre_disaster": "slow", "disaster": "progressive", "post_disaster": "free"}
+    ],
+    "start_in_pre_disaster": [
+      {"intensity": "medium", "disaster": "progressive"},
+      {"intensity": "low", "disaster": "abrupt"},
+      {"intensity": "high", "disaster": "progressive"},
+      {"intensity": "low", "disaster": "abrupt"},
+      {"intensity": "medium", "disaster": "abrupt"}
+    ],
+    "start_in_disaster": [
+      {"intensity": "medium", "post_disaster": "slow"},
+      {"intensity": "high", "post_disaster": "free"},
+      {"intensity": "low", "post_disaster": "slow"},
+      {"intensity": "low", "post_disaster": "free"},
+      {"intensity": "medium", "post_disaster": "fast"}
+    ]
+  }
+}
