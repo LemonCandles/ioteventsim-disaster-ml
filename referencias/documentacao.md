@@ -13,6 +13,10 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
   - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
   - [2.6 Arquivos dos cenários](#26-arquivos-dos-cenários)
+- [4. Versão 2: execuções diferentes entre si](#4-versão-2-execuções-diferentes-entre-si)
+  - [4.1 Diagnóstico da versão 1](#41-diagnóstico-da-versão-1)
+  - [4.2 O que muda e por quê](#42-o-que-muda-e-por-quê)
+  - [4.3 Execuções geradas](#43-execuções-geradas)
 - [5. Versão 1: uma execução fixa](#5-versão-1-uma-execução-fixa)
   - [5.1 Topologia e papéis](#51-topologia-e-papéis)
   - [5.2 Parâmetros](#52-parâmetros)
@@ -204,6 +208,55 @@ O `summary.json`, ao lado das execuções, guarda o que foi sorteado em cada uma
 Os arquivos de `modelos/` também funcionam sem os geradores. Com um sensor ligado, o comando do simulador aplica um evento na hora: `iot-client coap://127.0.0.1:5001/device/data cenarios/modelos/event-disaster.json`.
 
 Os JSONs são validados pelos carregadores do simulador (`load_configs` e `load_schedule`) e pelos nomes dos campos de `DeviceConfig` e `EventConfig`, porque o simulador ignora em silêncio um campo com nome errado. Também são conferidos: portas e UUIDs únicos, pesos dos perfis de atraso que somam 100, listas dos gateways iguais aos sensores definidos, controles sem eventos de desastre, sensores com falha energética sem eventos posteriores, cada falha só no sensor com o papel dela e eventos transitórios que terminam antes do evento seguinte no mesmo sensor.
+
+## 4. Versão 2: execuções diferentes entre si
+
+A v2 refina o cenário da v1 a partir do que os primeiros modelos revelaram. O fenômeno, as quatro classes e a forma de rotular continuam os mesmos; o cenário deixa de ser uma única execução fixa e passa a ser um conjunto de execuções diferentes entre si.
+
+### 4.1 Diagnóstico da versão 1
+
+A análise da v1 (`modelos/02_modelos_iniciais.ipynb`) respondeu às perguntas de revisão do cenário:
+
+| Pergunta | O que a v1 mostrou |
+|:--|:--|
+| Há exemplos suficientes em cada classe? | Sim para uma primeira análise: 21% a 28% por classe (2.062 linhas). Mas todas vêm de um único ciclo. |
+| Os rótulos fazem sentido? | Sim: as fases seguem o cronograma confirmado nos registros, e as falhas aparecem onde foram programadas. |
+| O cenário é fácil ou artificial demais? | Artificial em três pontos: tempos fixos, papéis idênticos e fixos nos dois grupos, e sensor e rede sempre degradados juntos. |
+| Os modelos aprendem algo relevante ou uma regra trivial? | Em boa parte, uma regra trivial: **só a bateria** dá F1 macro 0,71 (completo: 0,80). |
+| É preciso variar os parâmetros? | Sim: com uma execução não há como medir generalização. |
+
+**O efeito relógio.** Todos os sensores começam com carga entre 94% e 100%, e a carga só diminui. Em um ciclo de tempos fixos, o nível de bateria indica quanto tempo se passou e, portanto, a fase. Os sensores de controle, cujas leituras são normais o tempo todo, foram classificados corretamente em 74% das consultas do pré-desastre e 67% das do desastre — o que só a bateria explica. Esse atalho não existiria em uma rede real, em que cada sensor tem uma carga diferente.
+
+### 4.2 O que muda e por quê
+
+| Problema na v1 | Mudança na v2 |
+|:--|:--|
+| Uma única execução; não há como testar em execuções novas | 8 execuções completas, cada uma com sua semente: 7 com desastre e 1 sem desastre |
+| Carga inicial quase igual (94–100%) e consumo idêntico: bateria vira relógio | Carga inicial e consumo normal sorteados por sensor |
+| Tempos fixos (300 s por fase): tempo e carga alinhados entre execuções | Duração e transição de cada fase sorteadas |
+| Papéis fixos e espelhados (`*-0001` sempre perde energia, `*-0005` sempre é controle) | Papéis sorteados: os sensores afetados são os mais próximos de um epicentro sorteado; falhas atribuídas com probabilidade |
+| 10 sensores sempre | Quantidade sorteada, de 8 a 12 |
+| Intensidade única | Intensidade sorteada por execução, com variação entre os sensores |
+| Falhas sempre aos 690 s | Momento das falhas e duração da falha de rede sorteados dentro do desastre |
+| Sensor e rede sempre degradados juntos | Perturbações benignas no estado normal: congestionamento sem calor e aquecimento sem falha de rede |
+| Toda execução contém desastre | Uma execução inteira sem desastre (só `normal`, com perturbações benignas), para medir alarmes falsos |
+
+Os valores sorteados estão nas seções 2.3 e 2.4. O que **não** muda: o simulador e seus modelos, o intervalo de consulta de 5 s com *timeout* de 15 s, a forma de coleta com os comandos do manual, as quatro classes, a regra de rotulagem pelo tempo de envio (seção 6) e a pressão entre 1000 e 1020 hPa, mantida como atributo sem relação com o evento.
+
+### 4.3 Execuções geradas
+
+| Exec. | Sensores | Int. | Normal | Pré | Des. | Pós | Contr. | Degr. | Energia | Rede | Benig. |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 01 | 4 + 6 | 1,24 | 360 | 300 | 360 | 300 | 2 | 7 | 0 | 1 | 3 |
+| 02 | 5 + 5 | 0,88 | 270 | 300 | 330 | 360 | 5 | 3 | 1 | 1 | 2 |
+| 03 | 4 + 4 | 0,92 | 240 | 270 | 330 | 270 | 3 | 3 | 2 | 0 | 3 |
+| 04 | 6 + 5 | 0,76 | 300 | 330 | 330 | 270 | 5 | 4 | 1 | 1 | 0 |
+| 05 | 5 + 5 | 1,29 | 270 | 300 | 360 | 330 | 3 | 4 | 1 | 2 | 2 |
+| 06 | 6 + 6 | 0,75 | 270 | 270 | 300 | 270 | 6 | 3 | 1 | 2 | 1 |
+| 07 | 6 + 5 | 1,08 | 330 | 210 | 330 | 300 | 3 | 6 | 1 | 1 | 1 |
+| 08 | 5 + 6 | — | 1200 | — | — | — | 11 | 0 | 0 | 0 | 3 |
+
+Sensores: gw-001 + gw-002. Int.: intensidade. Durações das fases em segundos. Contr., Degr., Energia e Rede: quantidade de sensores de controle, com degradação, com falha energética e com falha de rede. Benig.: perturbações benignas. O resumo completo, com transições e epicentros, está em `configuracoes/summary.json`.
 
 ## 5. Versão 1: uma execução fixa
 
