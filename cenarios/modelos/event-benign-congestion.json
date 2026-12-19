@@ -1,0 +1,20 @@
+{
+  "event_name": "Benign congestion",
+  "event_type": "transient",
+  "delay_profiles": [
+    {
+      "probability": 70,
+      "min": 0.3,
+      "max": 1.0
+    },
+    {
+      "probability": 30,
+      "min": 1.0,
+      "max": 2.5
+    }
+  ],
+  "drop_percentage": 45.0,
+  "transition_duration_s": 0,
+  "transient_event_duration_s": 60,
+  "transient_event_return_s": 0
+}

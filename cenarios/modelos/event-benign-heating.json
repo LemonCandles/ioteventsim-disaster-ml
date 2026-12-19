@@ -1,0 +1,12 @@
+{
+  "event_name": "Benign heating",
+  "event_type": "transient",
+  "delay_profiles": [],
+  "temperature_range": [
+    31.0,
+    41.0
+  ],
+  "transition_duration_s": 10,
+  "transient_event_duration_s": 60,
+  "transient_event_return_s": 10
+}
