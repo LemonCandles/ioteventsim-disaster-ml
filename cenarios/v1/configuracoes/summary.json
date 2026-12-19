@@ -1,0 +1,42 @@
+{
+  "scenario_id": "thermal-event-v1",
+  "request_interval_ms": 5000,
+  "warmup_s": 60,
+  "runs": [
+    {
+      "run": "run-01",
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        300,
+        300,
+        300,
+        300
+      ],
+      "transitions_s": [
+        0,
+        180,
+        30,
+        120
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 4,
+        "energy_failure": 2,
+        "network_failure": 2
+      },
+      "events": 26,
+      "benign_events": 0,
+      "total_duration_s": 1200
+    }
+  ]
+}
