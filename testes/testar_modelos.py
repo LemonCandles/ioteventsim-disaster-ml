@@ -1,0 +1,276 @@
+"""Atributos, janelas e medidas dos notebooks, comparados com contas feitas de outro jeito ou à mão."""
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+from sklearn.base import clone
+from sklearn.metrics import f1_score
+
+import comum
+from classificadores import COLUNAS_REGRA, MODELOS, REGRA, montar, prever
+from comum import CLASSES, conferir_atributos, intervalos_f1
+from deteccao import alarmes_falsos, atrasos, resumir_atrasos
+from janelas import TIMEOUT_S, adicionar_atributos_janela, colunas_janela, colunas_mudanca, instante_decisao
+
+NS = 1_000_000_000
+
+
+def consultas(quantidade=240, semente=0):
+    """Consultas inventadas de quatro sensores em dois gateways, com falhas e latências sorteadas."""
+    rng = np.random.default_rng(semente)
+    sensor = np.arange(quantidade) % 4
+    envio = (np.arange(quantidade) // 4 * 5 + sensor) * NS
+    valida = pd.Series(rng.random(quantidade) > 0.2)
+    latencia = rng.uniform(50, 9000, quantidade)
+    medidas = pd.DataFrame({"temperature": rng.normal(30, 5, quantidade), "latency_ms": latencia,
+                            "battery_rate_pp_min": rng.random(quantidade)}).where(valida)
+    chegada = pd.Series(envio + (latencia * 1e6).astype("int64"), dtype="Int64").where(valida)
+    return medidas.assign(run_id="run-01-1", device_id=[f"d{s}" for s in sensor],
+                          gateway_id=[f"g{s // 2}" for s in sensor], available=valida.astype(int),
+                          sent_time=pd.Series(envio, dtype="Int64"), receipt_time=chegada)
+
+
+class Janelas(unittest.TestCase):
+    def test_decisao_na_chegada_ou_no_timeout(self):
+        dados = pd.DataFrame({"sent_time": [0, 0], "receipt_time": [2 * NS, None]}, dtype="Int64")
+        self.assertEqual(list(instante_decisao(dados)), [2 * NS, TIMEOUT_S * NS])
+
+    def test_iguais_ao_calculo_direto(self):
+        dados = consultas()
+        janelas = adicionar_atributos_janela(dados, (60,), (60,))
+        decisao = instante_decisao(dados)
+        for i in (0, 37, 120, 239):
+            idade = decisao[i] - decisao
+            recente, anterior = (idade >= 0) & (idade < 60 * NS), (idade >= 60 * NS) & (idade < 120 * NS)
+            sensor, gateway = (dados[c] == dados[c][i] for c in ("device_id", "gateway_id"))
+            esperado = {"temp_media_60s": dados["temperature"][sensor & recente].mean(),
+                        "disponibilidade_60s": dados["available"][sensor & recente].mean(),
+                        "gw_temp_max_60s": dados["temperature"][gateway & recente].max(),
+                        "gw_latencia_mediana_60s": dados["latency_ms"][gateway & recente].median(),
+                        "gw_falhas_60s": 1 - dados["available"][gateway & recente].mean(),
+                        "gw_mudanca_temp_60s": (dados["temperature"][gateway & recente].mean()
+                                                - dados["temperature"][gateway & anterior].mean())}
+            for coluna, valor in esperado.items():
+                with self.subTest(consulta=i, coluna=coluna):
+                    np.testing.assert_allclose(janelas[coluna][i], valor)
+
+    def test_nada_do_futuro(self):
+        """Trocar tudo o que fica conhecido depois de um instante não muda as janelas decididas até ele."""
+        dados = consultas()
+        corte = 150 * NS
+        futuro = instante_decisao(dados) > corte
+        outros = dados.copy()
+        outros.loc[futuro, ["temperature", "latency_ms", "battery_rate_pp_min"]] = 999.0
+        outros.loc[futuro, "available"] = 0
+        colunas = colunas_janela(30) + colunas_janela(120) + colunas_mudanca(60)
+        antes, depois = (adicionar_atributos_janela(d, (30, 120), (60,)).loc[~futuro, colunas] for d in (dados, outros))
+        self.assertTrue(0 < futuro.sum() < len(dados))
+        pd.testing.assert_frame_equal(antes, depois)
+
+
+class Atributos(unittest.TestCase):
+    def test_permitidos(self):
+        conferir_atributos(["temperature", "battery", "drop_rate", *colunas_janela(60), *colunas_mudanca(120)])
+
+    def test_proibidos(self):
+        for coluna in ("elapsed_s", "event_name", "device_role", "device_id", "run", "composition", "intensity",
+                       "ordem_fase", "desde_inicio_s", "label", "in_transition", "latitude"):
+            with self.subTest(coluna), self.assertRaisesRegex(ValueError, coluna):
+                conferir_atributos(["temperature", coluna])
+
+    def test_treino_recusa_proibidos(self):
+        dados = pd.DataFrame({"temperature": [1.0, 2.0], "elapsed_s": [1.0, 2.0], "y": ["normal", "disaster"]})
+        with self.assertRaisesRegex(ValueError, "elapsed_s"):
+            prever(MODELOS["KNN"], dados, ["temperature", "elapsed_s"], [([0, 1], [0, 1])])
+
+
+class TreinosGuardados(unittest.TestCase):
+    """Um treino só é reaproveitado se os valores, o código dele e o código que ele chama forem os mesmos."""
+
+    BASE = """
+LIMITE = 3
+
+def auxiliar(x):
+    return x + 1
+
+def treino():
+    return auxiliar(LIMITE)
+"""
+
+    def setUp(self):
+        temporaria = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaria.cleanup)
+        troca = mock.patch.object(comum, "GUARDADOS", Path(temporaria.name) / "previsoes")
+        troca.start()
+        self.addCleanup(troca.stop)
+
+    def guardados(self, *trocas, chave=("a",)):
+        """Guarda o treino de BASE com as trocas pedidas, como em um notebook, e conta os arquivos gravados."""
+        texto = self.BASE
+        for antes, depois in trocas:
+            self.assertIn(antes, texto)
+            texto = texto.replace(antes, depois)
+        celula = {"__name__": "__main__"}
+        exec(texto, celula)
+        resultado = comum.guardar(celula["treino"], *chave)
+        self.assertEqual(resultado, celula["treino"]())
+        return len(list(comum.GUARDADOS.glob("*.joblib")))
+
+    def test_o_mesmo_codigo_e_reaproveitado(self):
+        self.assertEqual(self.guardados(), 1)
+        self.assertEqual(self.guardados(), 1)
+        self.assertEqual(self.guardados(("def treino():\n", "# explicação\n\n\ndef treino():\n    # outra\n")), 1)
+
+    def test_mudancas_que_refazem_o_treino(self):
+        self.guardados()
+        casos = {"código do treino": ("auxiliar(LIMITE)", "auxiliar(LIMITE) * 2"),
+                 "função que ele chama": ("x + 1", "x + 2"), "constante que ele usa": ("LIMITE = 3", "LIMITE = 4")}
+        for quantidade, (nome, troca) in enumerate(casos.items(), 2):
+            with self.subTest(nome):
+                self.assertEqual(self.guardados(troca), quantidade)
+        self.assertEqual(self.guardados(chave=("b",)), len(casos) + 2)
+
+    def test_codigo_de_um_modelo_do_projeto(self):
+        def previsao(regra, X):
+            return X
+
+        def resumo():
+            resultado = comum.hashlib.sha256()
+            comum._resumir(montar(REGRA), resultado)
+            return resultado.hexdigest()
+
+        antes = resumo()
+        self.assertEqual(antes, resumo())
+        with mock.patch.object(type(REGRA), "predict", previsao):
+            self.assertNotEqual(antes, resumo())
+
+    def test_previsoes_dependem_do_codigo_de_prever_rodadas(self):
+        dados = pd.DataFrame({"temperature": [1.0, 2.0, 3.0, 4.0], "y": ["normal", "disaster"] * 2})
+        with mock.patch.object(comum, "guardar", side_effect=lambda calcular, *chave: calcular()) as guardar:
+            prever(MODELOS["Árvore de Decisão"], dados, ["temperature"], [([0, 1], [2, 3])])
+        self.assertIn("rodada", [parte[0] for parte in comum._codigo(guardar.call_args.args[0])
+                                 if isinstance(parte, list)])
+
+    def test_chave_igual_em_outro_processo(self):
+        """Uma execução interrompida só continua de onde parou se a chave não mudar entre processos."""
+        comando = ("import comum, hashlib; from classificadores import MODELOS, REGRA, montar; r = hashlib.sha256(); "
+                   "comum._resumir([comum._codigo(comum.prever_rodadas), montar(REGRA), montar(MODELOS['XGBoost'])], "
+                   "r); "
+                   "print(r.hexdigest())")
+        resumos = {subprocess.run([sys.executable, "-c", comando], check=True, capture_output=True, text=True,
+                                  env={"PYTHONPATH": ":".join(sys.path), "PYTHONHASHSEED": semente}).stdout
+                   for semente in ("1", "2", "3")}
+        self.assertEqual(len(resumos), 1)
+
+
+class Intervalos(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(1)
+        self.real = pd.Series(rng.choice(CLASSES, 400))
+        self.execucao = pd.Series(np.arange(400) // 40)
+        erra = pd.Series(rng.random(400) < np.repeat(rng.uniform(0, 0.6, 10), 40))
+        self.bom = self.real.where(~erra, "normal")
+        self.ruim = self.real.where(~erra & (rng.random(400) > 0.3), "disaster")
+
+    def test_igual_ao_sklearn_e_contem_o_valor(self):
+        tabela = intervalos_f1(self.real, {"bom": self.bom, "ruim": self.ruim}, self.execucao, referencia="ruim")
+        for nome, prev in (("bom", self.bom), ("ruim", self.ruim)):
+            valor = f1_score(self.real, prev, average="macro")
+            self.assertAlmostEqual(tabela.loc[nome, "F1 (macro)"], valor)
+            self.assertTrue(tabela.loc[nome, "de"] < valor < tabela.loc[nome, "até"])
+        self.assertAlmostEqual(tabela.loc["bom", "diferença"],
+                               tabela.loc["bom", "F1 (macro)"] - tabela.loc["ruim", "F1 (macro)"])
+
+    def test_sorteia_execucoes_inteiras(self):
+        """Com execuções idênticas entre si, o sorteio de execuções não muda nada e o intervalo tem largura zero."""
+        real = pd.Series(CLASSES * 5)
+        prev = pd.Series(["normal", "normal", "disaster", "post_disaster"] * 5)
+        linha = intervalos_f1(real, {"m": prev}, pd.Series(np.arange(20) // 4)).loc["m"]
+        self.assertAlmostEqual(linha["de"], linha["até"])
+
+    def test_estrato_mantem_cada_grupo(self):
+        """Uma execução por grupo: sorteando dentro dos grupos, sai sempre o mesmo conjunto."""
+        linha = intervalos_f1(self.real, {"m": self.bom}, self.execucao, estrato=self.execucao).loc["m"]
+        self.assertAlmostEqual(linha["de"], linha["até"])
+
+
+def sequencia(previstos, reais, ordem=1, inicio_s=0):
+    """Consultas de um sensor a cada 5 s em uma fase, respondidas em 1 s, e a previsão de cada uma."""
+    envio = inicio_s + 5 * np.arange(len(previstos))
+    dados = pd.DataFrame({"run_id": "run-01-1", "device_id": "d1", "ordem_fase": ordem, "y": reais,
+                          "desde_inicio_s": envio - inicio_s, "sent_time": pd.array(envio * NS, "Int64"),
+                          "receipt_time": pd.array((envio + 1) * NS, "Int64")})
+    return dados, pd.Series(previstos)
+
+
+class Deteccao(unittest.TestCase):
+    N, D = "normal", "disaster"
+
+    def test_atraso_conta_ate_a_terceira_resposta(self):
+        casos = {(self.D,) * 4: 11, (self.N, self.D, self.D, self.D): 16,
+                 (self.D, self.D, self.N, self.D, self.D, self.D): 26, (self.D, self.D, self.N, self.D, self.D): np.nan}
+        for previstos, esperado in casos.items():
+            with self.subTest(previstos):
+                np.testing.assert_equal(atrasos(*sequencia(previstos, self.D))["atraso_s"].item(), esperado)
+
+    def test_primeira_fase_nao_tem_atraso(self):
+        self.assertTrue(atrasos(*sequencia([self.N] * 5, self.N, ordem=0)).empty)
+
+    def test_fase_nunca_reconhecida_conta_na_mediana(self):
+        self.assertEqual(resumir_atrasos(pd.Series([11, 16, np.nan]))["atraso mediano (s)"], 16)
+        self.assertEqual(resumir_atrasos(pd.Series([11, np.nan, np.nan]))["atraso mediano (s)"], np.inf)
+
+    def test_uma_sequencia_longa_e_um_so_alarme(self):
+        previstos = [self.N, *[self.D] * 6, self.N, self.D, self.D, self.N, *[self.D] * 3]
+        alarmes, horas = alarmes_falsos(*sequencia(previstos, self.N, ordem=0))
+        self.assertEqual(alarmes, 2)
+        self.assertAlmostEqual(horas, 5 * (len(previstos) - 1) / 3600)
+
+    def test_na_volta_ao_normal_so_conta_depois_do_reconhecimento(self):
+        demora = [self.D] * 5
+        self.assertEqual(alarmes_falsos(*sequencia([*demora, *[self.N] * 5], self.N, ordem=2))[0], 0)
+        self.assertEqual(alarmes_falsos(*sequencia([*demora, *[self.N] * 5, *demora], self.N, ordem=2))[0], 1)
+
+
+class Floresta(unittest.TestCase):
+    def test_previsao_sempre_igual(self):
+        rng = np.random.default_rng(0)
+        X, y = rng.normal(size=(400, 3)), rng.choice(CLASSES, 400)
+        floresta = clone(MODELOS["Random Forest"]).set_params(n_estimators=60, min_samples_leaf=3).fit(X, y)
+        notas = {floresta.predict_proba(X).tobytes() for _ in range(30)}
+        self.assertEqual(len(notas), 1)
+        self.assertEqual(floresta.n_jobs, -1)
+
+
+class Regra(unittest.TestCase):
+    """A regra de limiares, cujo treino usa uma conta acumulada, contra uma busca direta."""
+
+    def test_perguntas_na_ordem(self):
+        regra = montar(REGRA)
+        X = pd.DataFrame([[0, 20, 0], [0, 40, 0], [0, 40, 1], [5, 20, 0], [5, 40, 1]] * 4, columns=COLUNAS_REGRA,
+                         dtype=float)
+        y = pd.Series(["normal", "pre_disaster", "post_disaster", "disaster", "disaster"] * 4)
+        self.assertEqual(list(regra.fit(X, y).predict(X)), list(y))
+
+    def test_limiares_sao_os_de_maior_f1(self):
+        rng = np.random.default_rng(3)
+        y = pd.Series(rng.choice(CLASSES, 300))
+        X = rng.normal(size=(300, 3)) + np.c_[y == "disaster", y != "normal", y == "post_disaster"] * 1.5
+        regra = type(REGRA)(candidatos=6).fit(X, y)
+        escolhido = f1_score(y, regra.predict(X), average="macro")
+        cortes = [np.quantile(coluna, np.linspace(0.02, 0.98, 6)) for coluna in X.T]
+        melhor = 0
+        for limiares in np.stack(np.meshgrid(*cortes), axis=-1).reshape(-1, 3):
+            regra.limiares_ = limiares
+            melhor = max(melhor, f1_score(y, regra.predict(X), average="macro"))
+        self.assertAlmostEqual(escolhido, melhor)
+
+
+if __name__ == "__main__":
+    unittest.main()
