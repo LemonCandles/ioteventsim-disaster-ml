@@ -1,0 +1,178 @@
+[
+  {
+    "time_ms": 124000,
+    "device": "coap://127.0.0.1:12655/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        31.4,
+        39.9
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 55,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 191000,
+    "device": "coap://127.0.0.1:12602/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 47.8,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 63,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:12601/device/data",
+    "event": {
+      "event_name": "Disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        33.2,
+        50.5
+      ],
+      "battery_transmit_discharge": 0.091,
+      "battery_idle_discharge": 3.624,
+      "drop_percentage": 31.7,
+      "delay_profiles": [
+        {
+          "probability": 75,
+          "min": 0.725,
+          "max": 1.631
+        },
+        {
+          "probability": 25,
+          "min": 1.812,
+          "max": 3.624
+        }
+      ],
+      "transition_duration_s": 136
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:12605/device/data",
+    "event": {
+      "event_name": "Disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        33.8,
+        51.6
+      ],
+      "battery_transmit_discharge": 0.097,
+      "battery_idle_discharge": 3.892,
+      "drop_percentage": 34.1,
+      "delay_profiles": [
+        {
+          "probability": 75,
+          "min": 0.778,
+          "max": 1.751
+        },
+        {
+          "probability": 25,
+          "min": 1.946,
+          "max": 3.892
+        }
+      ],
+      "transition_duration_s": 136
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:12652/device/data",
+    "event": {
+      "event_name": "Disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        33.9,
+        51.7
+      ],
+      "battery_transmit_discharge": 0.098,
+      "battery_idle_discharge": 3.928,
+      "drop_percentage": 34.4,
+      "delay_profiles": [
+        {
+          "probability": 75,
+          "min": 0.786,
+          "max": 1.768
+        },
+        {
+          "probability": 25,
+          "min": 1.964,
+          "max": 3.928
+        }
+      ],
+      "transition_duration_s": 136
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:12654/device/data",
+    "event": {
+      "event_name": "Disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        33.6,
+        51.2
+      ],
+      "battery_transmit_discharge": 0.095,
+      "battery_idle_discharge": 3.792,
+      "drop_percentage": 33.2,
+      "delay_profiles": [
+        {
+          "probability": 75,
+          "min": 0.758,
+          "max": 1.706
+        },
+        {
+          "probability": 25,
+          "min": 1.896,
+          "max": 3.792
+        }
+      ],
+      "transition_duration_s": 136
+    }
+  },
+  {
+    "time_ms": 476000,
+    "device": "coap://127.0.0.1:12605/device/data",
+    "event": {
+      "event_name": "Network failure",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "drop_percentage": 100.0,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 69,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 480000,
+    "device": "coap://127.0.0.1:12601/device/data",
+    "event": {
+      "event_name": "Energy failure",
+      "event_type": "permanent",
+      "battery_idle_discharge": 120.0,
+      "delay_profiles": [],
+      "transition_duration_s": 0
+    }
+  }
+]

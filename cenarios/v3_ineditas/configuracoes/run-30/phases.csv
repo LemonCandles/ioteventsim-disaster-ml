@@ -1,0 +1,5 @@
+label,start_s,end_s,transition_duration_s
+normal,0,240,0
+pre_disaster,240,540,71
+disaster,540,840,37
+post_disaster,840,1170,212

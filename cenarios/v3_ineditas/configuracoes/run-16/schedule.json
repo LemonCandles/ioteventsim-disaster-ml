@@ -1,0 +1,239 @@
+[
+  {
+    "time_ms": 54000,
+    "device": "coap://127.0.0.1:11605/device/data",
+    "event": {
+      "event_name": "Network failure",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "drop_percentage": 100.0,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 40,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11602/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        26.5,
+        41.4
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 13.0,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.195,
+          "max": 0.778
+        },
+        {
+          "probability": 30,
+          "min": 0.778,
+          "max": 1.816
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11604/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        26.3,
+        41.1
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 12.6,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.189,
+          "max": 0.757
+        },
+        {
+          "probability": 30,
+          "min": 0.757,
+          "max": 1.767
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11605/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        26.1,
+        40.8
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 12.3,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.184,
+          "max": 0.737
+        },
+        {
+          "probability": 30,
+          "min": 0.737,
+          "max": 1.719
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11651/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        25.7,
+        40.1
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 11.3,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.17,
+          "max": 0.679
+        },
+        {
+          "probability": 30,
+          "min": 0.679,
+          "max": 1.585
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11652/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        25.2,
+        39.4
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 10.4,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.157,
+          "max": 0.626
+        },
+        {
+          "probability": 30,
+          "min": 0.626,
+          "max": 1.462
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11654/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        26.6,
+        41.5
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 13.2,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.198,
+          "max": 0.79
+        },
+        {
+          "probability": 30,
+          "min": 0.79,
+          "max": 1.844
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11655/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        26.0,
+        40.6
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 12.0,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.18,
+          "max": 0.722
+        },
+        {
+          "probability": 30,
+          "min": 0.722,
+          "max": 1.684
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  },
+  {
+    "time_ms": 270000,
+    "device": "coap://127.0.0.1:11656/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        25.4,
+        39.7
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 10.9,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.163,
+          "max": 0.652
+        },
+        {
+          "probability": 30,
+          "min": 0.652,
+          "max": 1.52
+        }
+      ],
+      "transition_duration_s": 100
+    }
+  }
+]

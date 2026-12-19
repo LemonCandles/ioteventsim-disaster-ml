@@ -1,0 +1,177 @@
+[
+  {
+    "time_ms": 63000,
+    "device": "coap://127.0.0.1:14053/device/data",
+    "event": {
+      "event_name": "Network failure",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "drop_percentage": 100.0,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 59,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 125000,
+    "device": "coap://127.0.0.1:14003/device/data",
+    "event": {
+      "event_name": "Energy failure",
+      "event_type": "permanent",
+      "battery_idle_discharge": 120.0,
+      "delay_profiles": [],
+      "transition_duration_s": 0
+    }
+  },
+  {
+    "time_ms": 132000,
+    "device": "coap://127.0.0.1:14055/device/data",
+    "event": {
+      "event_name": "Energy failure",
+      "event_type": "permanent",
+      "battery_idle_discharge": 120.0,
+      "delay_profiles": [],
+      "transition_duration_s": 0
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:14001/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        25.1,
+        39.1
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 10.1,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.151,
+          "max": 0.606
+        },
+        {
+          "probability": 30,
+          "min": 0.606,
+          "max": 1.414
+        }
+      ],
+      "transition_duration_s": 64
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:14004/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        25.3,
+        39.5
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 10.6,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.159,
+          "max": 0.638
+        },
+        {
+          "probability": 30,
+          "min": 0.638,
+          "max": 1.488
+        }
+      ],
+      "transition_duration_s": 64
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:14052/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        24.7,
+        38.5
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 9.3,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.14,
+          "max": 0.56
+        },
+        {
+          "probability": 30,
+          "min": 0.56,
+          "max": 1.306
+        }
+      ],
+      "transition_duration_s": 64
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:14053/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        24.2,
+        37.8
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 8.5,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.127,
+          "max": 0.509
+        },
+        {
+          "probability": 30,
+          "min": 0.509,
+          "max": 1.187
+        }
+      ],
+      "transition_duration_s": 64
+    }
+  },
+  {
+    "time_ms": 330000,
+    "device": "coap://127.0.0.1:14054/device/data",
+    "event": {
+      "event_name": "Post-disaster",
+      "event_type": "permanent",
+      "temperature_range": [
+        24.3,
+        37.9
+      ],
+      "battery_transmit_discharge": 0.04,
+      "battery_idle_discharge": 0.5,
+      "drop_percentage": 8.6,
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.13,
+          "max": 0.518
+        },
+        {
+          "probability": 30,
+          "min": 0.518,
+          "max": 1.21
+        }
+      ],
+      "transition_duration_s": 64
+    }
+  }
+]

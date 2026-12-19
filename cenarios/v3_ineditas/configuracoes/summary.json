@@ -1,0 +1,1709 @@
+{
+  "scenario_id": "thermal-event-v3-unseen",
+  "base_seed": 20262000,
+  "time_scale": 1.0,
+  "request_interval_ms": 5000,
+  "warmup_s": 120,
+  "runs": [
+    {
+      "run": "run-01",
+      "composition": "normal",
+      "repetition": 1,
+      "seed": 20262001,
+      "states": [
+        "normal"
+      ],
+      "durations_s": [
+        600
+      ],
+      "transitions_s": [
+        0
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": null,
+      "intensity_level": null,
+      "transition_types": {},
+      "roles": {
+        "control": 11,
+        "degradation": 0,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 0,
+      "benign_events": 0,
+      "total_duration_s": 600
+    },
+    {
+      "run": "run-02",
+      "composition": "normal_disaster",
+      "repetition": 1,
+      "seed": 20262002,
+      "states": [
+        "normal",
+        "disaster"
+      ],
+      "durations_s": [
+        360,
+        270
+      ],
+      "transitions_s": [
+        0,
+        86
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": 0.71,
+      "intensity_level": "low",
+      "transition_types": {
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.92107,
+        "longitude": -48.27039
+      },
+      "roles": {
+        "control": 6,
+        "degradation": 2,
+        "energy_failure": 2,
+        "network_failure": 1
+      },
+      "events": 9,
+      "benign_events": 1,
+      "total_duration_s": 630
+    },
+    {
+      "run": "run-03",
+      "composition": "alert_without_disaster",
+      "repetition": 1,
+      "seed": 20262003,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "normal"
+      ],
+      "durations_s": [
+        300,
+        210,
+        240
+      ],
+      "transitions_s": [
+        0,
+        200,
+        129
+      ],
+      "devices": 12,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 6
+      },
+      "intensity": 1.165,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.91628,
+        "longitude": -48.269833
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 8,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 9,
+      "benign_events": 1,
+      "total_duration_s": 750
+    },
+    {
+      "run": "run-04",
+      "composition": "without_recovery",
+      "repetition": 1,
+      "seed": 20262004,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        330,
+        300
+      ],
+      "transitions_s": [
+        0,
+        195,
+        38
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 4
+      },
+      "intensity": 0.728,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "gradual",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.925939,
+        "longitude": -48.274091
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 3,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 17,
+      "benign_events": 2,
+      "total_duration_s": 930
+    },
+    {
+      "run": "run-05",
+      "composition": "sudden_with_recovery",
+      "repetition": 1,
+      "seed": 20262005,
+      "states": [
+        "normal",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        240,
+        270,
+        240
+      ],
+      "transitions_s": [
+        0,
+        20,
+        100
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 5
+      },
+      "intensity": 1.186,
+      "intensity_level": "high",
+      "transition_types": {
+        "disaster": "abrupt",
+        "post_disaster": "free"
+      },
+      "epicenter": {
+        "latitude": -18.925523,
+        "longitude": -48.269393
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 4,
+        "energy_failure": 0,
+        "network_failure": 2
+      },
+      "events": 15,
+      "benign_events": 1,
+      "total_duration_s": 750
+    },
+    {
+      "run": "run-06",
+      "composition": "full_cycle",
+      "repetition": 1,
+      "seed": 20262006,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        300,
+        240,
+        360,
+        300
+      ],
+      "transitions_s": [
+        0,
+        53,
+        25,
+        60
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": 1.217,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "fast",
+        "disaster": "abrupt",
+        "post_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.924148,
+        "longitude": -48.277867
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 3,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 22,
+      "benign_events": 2,
+      "total_duration_s": 1200
+    },
+    {
+      "run": "run-07",
+      "composition": "start_in_pre_disaster",
+      "repetition": 1,
+      "seed": 20262007,
+      "states": [
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        270,
+        240
+      ],
+      "transitions_s": [
+        0,
+        100
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 4
+      },
+      "intensity": 1.006,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "developed",
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.91596,
+        "longitude": -48.277448
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 4,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 10,
+      "benign_events": 0,
+      "total_duration_s": 510
+    },
+    {
+      "run": "run-08",
+      "composition": "start_in_disaster",
+      "repetition": 1,
+      "seed": 20262008,
+      "states": [
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        240,
+        270
+      ],
+      "transitions_s": [
+        0,
+        179
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": 0.967,
+      "intensity_level": "medium",
+      "transition_types": {
+        "disaster": "developed",
+        "post_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.916214,
+        "longitude": -48.279711
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 1,
+        "energy_failure": 2,
+        "network_failure": 2
+      },
+      "events": 7,
+      "benign_events": 0,
+      "total_duration_s": 510
+    },
+    {
+      "run": "run-09",
+      "composition": "normal",
+      "repetition": 2,
+      "seed": 20262009,
+      "states": [
+        "normal"
+      ],
+      "durations_s": [
+        600
+      ],
+      "transitions_s": [
+        0
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": null,
+      "intensity_level": null,
+      "transition_types": {},
+      "roles": {
+        "control": 10,
+        "degradation": 0,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 5,
+      "benign_events": 5,
+      "total_duration_s": 600
+    },
+    {
+      "run": "run-10",
+      "composition": "normal_disaster",
+      "repetition": 2,
+      "seed": 20262010,
+      "states": [
+        "normal",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        300
+      ],
+      "transitions_s": [
+        0,
+        29
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 5
+      },
+      "intensity": 1.194,
+      "intensity_level": "high",
+      "transition_types": {
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.919752,
+        "longitude": -48.273694
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 4,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 7,
+      "benign_events": 1,
+      "total_duration_s": 600
+    },
+    {
+      "run": "run-11",
+      "composition": "alert_without_disaster",
+      "repetition": 2,
+      "seed": 20262011,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "normal"
+      ],
+      "durations_s": [
+        300,
+        330,
+        360
+      ],
+      "transitions_s": [
+        0,
+        90,
+        141
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": 0.998,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.924286,
+        "longitude": -48.270897
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 7,
+      "benign_events": 1,
+      "total_duration_s": 990
+    },
+    {
+      "run": "run-12",
+      "composition": "without_recovery",
+      "repetition": 2,
+      "seed": 20262012,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        270,
+        360
+      ],
+      "transitions_s": [
+        0,
+        62,
+        125
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": 0.99,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "fast",
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.916157,
+        "longitude": -48.271642
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 4,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 13,
+      "benign_events": 2,
+      "total_duration_s": 930
+    },
+    {
+      "run": "run-13",
+      "composition": "sudden_with_recovery",
+      "repetition": 2,
+      "seed": 20262013,
+      "states": [
+        "normal",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        240,
+        270,
+        300
+      ],
+      "transitions_s": [
+        0,
+        77,
+        60
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": 0.871,
+      "intensity_level": "low",
+      "transition_types": {
+        "disaster": "progressive",
+        "post_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.919752,
+        "longitude": -48.272107
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 1,
+        "energy_failure": 2,
+        "network_failure": 1
+      },
+      "events": 11,
+      "benign_events": 2,
+      "total_duration_s": 810
+    },
+    {
+      "run": "run-14",
+      "composition": "full_cycle",
+      "repetition": 2,
+      "seed": 20262014,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        300,
+        210,
+        300,
+        240
+      ],
+      "transitions_s": [
+        0,
+        88,
+        119,
+        161
+      ],
+      "devices": 12,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 6
+      },
+      "intensity": 0.822,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "gradual",
+        "disaster": "progressive",
+        "post_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.918391,
+        "longitude": -48.280318
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 4,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 26,
+      "benign_events": 3,
+      "total_duration_s": 1050
+    },
+    {
+      "run": "run-15",
+      "composition": "start_in_pre_disaster",
+      "repetition": 2,
+      "seed": 20262015,
+      "states": [
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        330
+      ],
+      "transitions_s": [
+        0,
+        23
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": 0.843,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "developed",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.916077,
+        "longitude": -48.271874
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 4,
+        "energy_failure": 0,
+        "network_failure": 2
+      },
+      "events": 8,
+      "benign_events": 0,
+      "total_duration_s": 630
+    },
+    {
+      "run": "run-16",
+      "composition": "start_in_disaster",
+      "repetition": 2,
+      "seed": 20262016,
+      "states": [
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        270,
+        240
+      ],
+      "transitions_s": [
+        0,
+        100
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 6
+      },
+      "intensity": 1.202,
+      "intensity_level": "high",
+      "transition_types": {
+        "disaster": "developed",
+        "post_disaster": "free"
+      },
+      "epicenter": {
+        "latitude": -18.919723,
+        "longitude": -48.280358
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 7,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 9,
+      "benign_events": 0,
+      "total_duration_s": 510
+    },
+    {
+      "run": "run-17",
+      "composition": "normal",
+      "repetition": 3,
+      "seed": 20262017,
+      "states": [
+        "normal"
+      ],
+      "durations_s": [
+        660
+      ],
+      "transitions_s": [
+        0
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": null,
+      "intensity_level": null,
+      "transition_types": {},
+      "roles": {
+        "control": 9,
+        "degradation": 0,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 4,
+      "benign_events": 4,
+      "total_duration_s": 660
+    },
+    {
+      "run": "run-18",
+      "composition": "normal_disaster",
+      "repetition": 3,
+      "seed": 20262018,
+      "states": [
+        "normal",
+        "disaster"
+      ],
+      "durations_s": [
+        360,
+        360
+      ],
+      "transitions_s": [
+        0,
+        146
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": 1.187,
+      "intensity_level": "high",
+      "transition_types": {
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.920367,
+        "longitude": -48.27134
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 4,
+        "energy_failure": 1,
+        "network_failure": 1
+      },
+      "events": 9,
+      "benign_events": 1,
+      "total_duration_s": 720
+    },
+    {
+      "run": "run-19",
+      "composition": "alert_without_disaster",
+      "repetition": 3,
+      "seed": 20262019,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "normal"
+      ],
+      "durations_s": [
+        300,
+        270,
+        300
+      ],
+      "transitions_s": [
+        0,
+        69,
+        104
+      ],
+      "devices": 8,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 4
+      },
+      "intensity": 0.79,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.921027,
+        "longitude": -48.270875
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 7,
+      "benign_events": 1,
+      "total_duration_s": 870
+    },
+    {
+      "run": "run-20",
+      "composition": "without_recovery",
+      "repetition": 3,
+      "seed": 20262020,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        270,
+        210,
+        330
+      ],
+      "transitions_s": [
+        0,
+        205,
+        28
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": 0.912,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "slow",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.925477,
+        "longitude": -48.279287
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 5,
+        "energy_failure": 1,
+        "network_failure": 1
+      },
+      "events": 17,
+      "benign_events": 1,
+      "total_duration_s": 810
+    },
+    {
+      "run": "run-21",
+      "composition": "sudden_with_recovery",
+      "repetition": 3,
+      "seed": 20262021,
+      "states": [
+        "normal",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        270,
+        330,
+        300
+      ],
+      "transitions_s": [
+        0,
+        27,
+        75
+      ],
+      "devices": 8,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 4
+      },
+      "intensity": 1.001,
+      "intensity_level": "medium",
+      "transition_types": {
+        "disaster": "abrupt",
+        "post_disaster": "free"
+      },
+      "epicenter": {
+        "latitude": -18.915763,
+        "longitude": -48.272208
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 2,
+        "energy_failure": 0,
+        "network_failure": 2
+      },
+      "events": 10,
+      "benign_events": 0,
+      "total_duration_s": 900
+    },
+    {
+      "run": "run-22",
+      "composition": "full_cycle",
+      "repetition": 3,
+      "seed": 20262022,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        360,
+        330,
+        270,
+        240
+      ],
+      "transitions_s": [
+        0,
+        167,
+        33,
+        50
+      ],
+      "devices": 8,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 4
+      },
+      "intensity": 0.998,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "gradual",
+        "disaster": "abrupt",
+        "post_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.925999,
+        "longitude": -48.276458
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 4,
+        "energy_failure": 1,
+        "network_failure": 1
+      },
+      "events": 21,
+      "benign_events": 2,
+      "total_duration_s": 1200
+    },
+    {
+      "run": "run-23",
+      "composition": "start_in_pre_disaster",
+      "repetition": 3,
+      "seed": 20262023,
+      "states": [
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        330,
+        360
+      ],
+      "transitions_s": [
+        0,
+        138
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": 1.155,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "developed",
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.922081,
+        "longitude": -48.280062
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 3,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 9,
+      "benign_events": 0,
+      "total_duration_s": 690
+    },
+    {
+      "run": "run-24",
+      "composition": "start_in_disaster",
+      "repetition": 3,
+      "seed": 20262024,
+      "states": [
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        330,
+        330
+      ],
+      "transitions_s": [
+        0,
+        214
+      ],
+      "devices": 12,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 6
+      },
+      "intensity": 0.732,
+      "intensity_level": "low",
+      "transition_types": {
+        "disaster": "developed",
+        "post_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.926662,
+        "longitude": -48.28103
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 8,
+        "energy_failure": 0,
+        "network_failure": 2
+      },
+      "events": 12,
+      "benign_events": 0,
+      "total_duration_s": 660
+    },
+    {
+      "run": "run-25",
+      "composition": "normal",
+      "repetition": 4,
+      "seed": 20262025,
+      "states": [
+        "normal"
+      ],
+      "durations_s": [
+        900
+      ],
+      "transitions_s": [
+        0
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": null,
+      "intensity_level": null,
+      "transition_types": {},
+      "roles": {
+        "control": 9,
+        "degradation": 0,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 5,
+      "benign_events": 5,
+      "total_duration_s": 900
+    },
+    {
+      "run": "run-26",
+      "composition": "normal_disaster",
+      "repetition": 4,
+      "seed": 20262026,
+      "states": [
+        "normal",
+        "disaster"
+      ],
+      "durations_s": [
+        330,
+        330
+      ],
+      "transitions_s": [
+        0,
+        136
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 5
+      },
+      "intensity": 0.955,
+      "intensity_level": "medium",
+      "transition_types": {
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.91797,
+        "longitude": -48.279775
+      },
+      "roles": {
+        "control": 7,
+        "degradation": 2,
+        "energy_failure": 1,
+        "network_failure": 1
+      },
+      "events": 8,
+      "benign_events": 2,
+      "total_duration_s": 660
+    },
+    {
+      "run": "run-27",
+      "composition": "alert_without_disaster",
+      "repetition": 4,
+      "seed": 20262027,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "normal"
+      ],
+      "durations_s": [
+        330,
+        210,
+        330
+      ],
+      "transitions_s": [
+        0,
+        188,
+        139
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": 1.096,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.922143,
+        "longitude": -48.277068
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 7,
+      "benign_events": 1,
+      "total_duration_s": 870
+    },
+    {
+      "run": "run-28",
+      "composition": "without_recovery",
+      "repetition": 4,
+      "seed": 20262028,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        240,
+        300
+      ],
+      "transitions_s": [
+        0,
+        147,
+        98
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 6
+      },
+      "intensity": 1.292,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "gradual",
+        "disaster": "progressive"
+      },
+      "epicenter": {
+        "latitude": -18.922345,
+        "longitude": -48.280974
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 17,
+      "benign_events": 2,
+      "total_duration_s": 840
+    },
+    {
+      "run": "run-29",
+      "composition": "sudden_with_recovery",
+      "repetition": 4,
+      "seed": 20262029,
+      "states": [
+        "normal",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        270,
+        360,
+        240
+      ],
+      "transitions_s": [
+        0,
+        133,
+        39
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": 1.17,
+      "intensity_level": "high",
+      "transition_types": {
+        "disaster": "progressive",
+        "post_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.91792,
+        "longitude": -48.275799
+      },
+      "roles": {
+        "control": 5,
+        "degradation": 4,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 13,
+      "benign_events": 2,
+      "total_duration_s": 870
+    },
+    {
+      "run": "run-30",
+      "composition": "full_cycle",
+      "repetition": 4,
+      "seed": 20262030,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        240,
+        300,
+        300,
+        330
+      ],
+      "transitions_s": [
+        0,
+        71,
+        37,
+        212
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 4
+      },
+      "intensity": 1.179,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "fast",
+        "disaster": "abrupt",
+        "post_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.917932,
+        "longitude": -48.277239
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 2,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 19,
+      "benign_events": 2,
+      "total_duration_s": 1170
+    },
+    {
+      "run": "run-31",
+      "composition": "start_in_pre_disaster",
+      "repetition": 4,
+      "seed": 20262031,
+      "states": [
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        240,
+        270
+      ],
+      "transitions_s": [
+        0,
+        37
+      ],
+      "devices": 9,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 5
+      },
+      "intensity": 0.806,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "developed",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.920181,
+        "longitude": -48.270993
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 2,
+        "energy_failure": 2,
+        "network_failure": 1
+      },
+      "events": 8,
+      "benign_events": 0,
+      "total_duration_s": 510
+    },
+    {
+      "run": "run-32",
+      "composition": "start_in_disaster",
+      "repetition": 4,
+      "seed": 20262032,
+      "states": [
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        270,
+        360
+      ],
+      "transitions_s": [
+        0,
+        69
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 6
+      },
+      "intensity": 0.86,
+      "intensity_level": "low",
+      "transition_types": {
+        "disaster": "developed",
+        "post_disaster": "free"
+      },
+      "epicenter": {
+        "latitude": -18.926836,
+        "longitude": -48.274966
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 1
+      },
+      "events": 8,
+      "benign_events": 0,
+      "total_duration_s": 630
+    },
+    {
+      "run": "run-33",
+      "composition": "normal",
+      "repetition": 5,
+      "seed": 20262033,
+      "states": [
+        "normal"
+      ],
+      "durations_s": [
+        870
+      ],
+      "transitions_s": [
+        0
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 5
+      },
+      "intensity": null,
+      "intensity_level": null,
+      "transition_types": {},
+      "roles": {
+        "control": 10,
+        "degradation": 0,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 4,
+      "benign_events": 4,
+      "total_duration_s": 870
+    },
+    {
+      "run": "run-34",
+      "composition": "normal_disaster",
+      "repetition": 5,
+      "seed": 20262034,
+      "states": [
+        "normal",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        300
+      ],
+      "transitions_s": [
+        0,
+        27
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 6
+      },
+      "intensity": 0.755,
+      "intensity_level": "low",
+      "transition_types": {
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.921526,
+        "longitude": -48.281196
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 6,
+        "energy_failure": 2,
+        "network_failure": 1
+      },
+      "events": 14,
+      "benign_events": 2,
+      "total_duration_s": 600
+    },
+    {
+      "run": "run-35",
+      "composition": "alert_without_disaster",
+      "repetition": 5,
+      "seed": 20262035,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "normal"
+      ],
+      "durations_s": [
+        360,
+        240,
+        240
+      ],
+      "transitions_s": [
+        0,
+        107,
+        139
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 6
+      },
+      "intensity": 1.107,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "gradual"
+      },
+      "epicenter": {
+        "latitude": -18.916345,
+        "longitude": -48.274419
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 6,
+        "energy_failure": 0,
+        "network_failure": 0
+      },
+      "events": 8,
+      "benign_events": 2,
+      "total_duration_s": 840
+    },
+    {
+      "run": "run-36",
+      "composition": "without_recovery",
+      "repetition": 5,
+      "seed": 20262036,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        330,
+        300,
+        240
+      ],
+      "transitions_s": [
+        0,
+        254,
+        25
+      ],
+      "devices": 8,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 4
+      },
+      "intensity": 1.153,
+      "intensity_level": "high",
+      "transition_types": {
+        "pre_disaster": "slow",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.920298,
+        "longitude": -48.274807
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 2,
+        "energy_failure": 0,
+        "network_failure": 2
+      },
+      "events": 12,
+      "benign_events": 2,
+      "total_duration_s": 870
+    },
+    {
+      "run": "run-37",
+      "composition": "sudden_with_recovery",
+      "repetition": 5,
+      "seed": 20262037,
+      "states": [
+        "normal",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        300,
+        300,
+        360
+      ],
+      "transitions_s": [
+        0,
+        128,
+        198
+      ],
+      "devices": 11,
+      "devices_per_gateway": {
+        "gw-001": 5,
+        "gw-002": 6
+      },
+      "intensity": 0.979,
+      "intensity_level": "medium",
+      "transition_types": {
+        "disaster": "progressive",
+        "post_disaster": "slow"
+      },
+      "epicenter": {
+        "latitude": -18.92213,
+        "longitude": -48.281192
+      },
+      "roles": {
+        "control": 2,
+        "degradation": 5,
+        "energy_failure": 2,
+        "network_failure": 2
+      },
+      "events": 22,
+      "benign_events": 2,
+      "total_duration_s": 960
+    },
+    {
+      "run": "run-38",
+      "composition": "full_cycle",
+      "repetition": 5,
+      "seed": 20262038,
+      "states": [
+        "normal",
+        "pre_disaster",
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        300,
+        330,
+        360,
+        300
+      ],
+      "transitions_s": [
+        0,
+        309,
+        141,
+        77
+      ],
+      "devices": 12,
+      "devices_per_gateway": {
+        "gw-001": 6,
+        "gw-002": 6
+      },
+      "intensity": 0.885,
+      "intensity_level": "low",
+      "transition_types": {
+        "pre_disaster": "slow",
+        "disaster": "progressive",
+        "post_disaster": "free"
+      },
+      "epicenter": {
+        "latitude": -18.926403,
+        "longitude": -48.272392
+      },
+      "roles": {
+        "control": 7,
+        "degradation": 2,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 18,
+      "benign_events": 1,
+      "total_duration_s": 1290
+    },
+    {
+      "run": "run-39",
+      "composition": "start_in_pre_disaster",
+      "repetition": 5,
+      "seed": 20262039,
+      "states": [
+        "pre_disaster",
+        "disaster"
+      ],
+      "durations_s": [
+        300,
+        240
+      ],
+      "transitions_s": [
+        0,
+        35
+      ],
+      "devices": 8,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 4
+      },
+      "intensity": 0.916,
+      "intensity_level": "medium",
+      "transition_types": {
+        "pre_disaster": "developed",
+        "disaster": "abrupt"
+      },
+      "epicenter": {
+        "latitude": -18.927407,
+        "longitude": -48.280426
+      },
+      "roles": {
+        "control": 4,
+        "degradation": 1,
+        "energy_failure": 1,
+        "network_failure": 2
+      },
+      "events": 7,
+      "benign_events": 0,
+      "total_duration_s": 540
+    },
+    {
+      "run": "run-40",
+      "composition": "start_in_disaster",
+      "repetition": 5,
+      "seed": 20262040,
+      "states": [
+        "disaster",
+        "post_disaster"
+      ],
+      "durations_s": [
+        330,
+        330
+      ],
+      "transitions_s": [
+        0,
+        64
+      ],
+      "devices": 10,
+      "devices_per_gateway": {
+        "gw-001": 4,
+        "gw-002": 6
+      },
+      "intensity": 0.973,
+      "intensity_level": "medium",
+      "transition_types": {
+        "disaster": "developed",
+        "post_disaster": "fast"
+      },
+      "epicenter": {
+        "latitude": -18.925084,
+        "longitude": -48.27588
+      },
+      "roles": {
+        "control": 3,
+        "degradation": 4,
+        "energy_failure": 2,
+        "network_failure": 1
+      },
+      "events": 8,
+      "benign_events": 0,
+      "total_duration_s": 660
+    }
+  ]
+}

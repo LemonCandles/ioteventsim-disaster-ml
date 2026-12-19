@@ -1,0 +1,10 @@
+{
+  "device-01-0001": "degradation",
+  "device-01-0002": "control",
+  "device-01-0003": "control",
+  "device-01-0004": "network_failure",
+  "device-02-0001": "control",
+  "device-02-0002": "control",
+  "device-02-0003": "network_failure",
+  "device-02-0004": "degradation"
+}

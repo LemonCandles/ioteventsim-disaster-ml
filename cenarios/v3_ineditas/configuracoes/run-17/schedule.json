@@ -1,0 +1,82 @@
+[
+  {
+    "time_ms": 112000,
+    "device": "coap://127.0.0.1:11701/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 44.3,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 71,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 147000,
+    "device": "coap://127.0.0.1:11751/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        30.9,
+        41.4
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 70,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 201000,
+    "device": "coap://127.0.0.1:11754/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        31.0,
+        39.8
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 57,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 243000,
+    "device": "coap://127.0.0.1:11752/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 39.1,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 71,
+      "transient_event_return_s": 0
+    }
+  }
+]
