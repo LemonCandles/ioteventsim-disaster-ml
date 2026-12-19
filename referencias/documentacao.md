@@ -27,6 +27,11 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [5.1 Topologia e papéis](#51-topologia-e-papéis)
   - [5.2 Parâmetros](#52-parâmetros)
   - [5.3 Cronograma](#53-cronograma)
+- [6. Rotulagem](#6-rotulagem)
+  - [6.1 Regras temporais](#61-regras-temporais)
+  - [6.2 Exemplos de fronteira](#62-exemplos-de-fronteira)
+  - [6.3 Fase global, dispositivo e disponibilidade](#63-fase-global-dispositivo-e-disponibilidade)
+  - [6.4 Confirmação do roteiro](#64-confirmação-do-roteiro)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -446,6 +451,71 @@ O tempo t = 0 é o início do coordenador de eventos (`ev-man`), depois que disp
 O agendamento completo (`schedule.json`) contém 26 POSTs: 8 de pré-desastre, 8 de desastre, 4 de falhas especiais e 6 de recuperação. Os instantes são planejados; o recebimento CoAP e o temporizador energético introduzem pequenas diferenças. Uma execução só é considerada consistente depois de confirmar a aceitação dos eventos e observar os comportamentos previstos. O coordenador termina após enviar os eventos de 900 s, mas a coleta deve continuar até 1200 s.
 
 As duas falhas ocorrem aos 690 s, com transição zero: `*-0001` recebe descarga em repouso de 120 p.p./min e se esgota em até cerca de 60 s, e `*-0002` perde 100% das consultas por 60 s e volta ao perfil de desastre. Na recuperação, a descarga desacelera, sem recompor a carga perdida, e os dois sensores esgotados não recebem evento. Na transição, os perfis de atraso mudam de uma vez, na metade (aos 390 s no pré-desastre).
+
+## 6. Rotulagem
+
+O alvo principal identifica a **fase global do ambiente** em cada execução dos cenários `thermal-event-v1`, `thermal-event-v2` e `thermal-event-v3`. Os rótulos vêm do roteiro de eventos confirmado, não de limiares aplicados às temperaturas, baterias ou erros. Isso permite avaliar se as observações disponíveis explicam a fase sem usar uma regra que já defina a resposta.
+
+### 6.1 Regras temporais
+
+O rótulo é a fase em vigor no instante em que o gateway enviou a consulta. A tabela de fases de cada execução está em `configuracoes/run-XX/phases.csv`. A da v1 é:
+
+| Tempo de envio (s) | `label` | Interpretação |
+|:--|:--|:--|
+| `0 <= t < 300` | `normal` | Referência anterior ao incidente |
+| `300 <= t < 600` | `pre_disaster` | Entrada gradual e permanência em degradação inicial |
+| `600 <= t < 900` | `disaster` | Período crítico, incluindo falhas |
+| `900 <= t < 1200` | `post_disaster` | Recuperação parcial |
+
+Na v2 e na v3 mudam os limites e, na v3, também as fases presentes e a ordem delas.
+
+O tempo é contado a partir de `t0`, o instante em que o coordenador de eventos começa:
+
+```text
+elapsed_s = (sent_time - t0_ns) / 1_000_000_000
+```
+
+O `ev-man` não registra esse instante. Por isso, a coleta grava `t0_ns`, o relógio do sistema em nanossegundos, imediatamente antes de iniciá-lo, e a organização o compara com o horário em que os sensores registraram os eventos. Todos os programas rodam na mesma máquina e usam o mesmo relógio; em uma coleta distribuída, também seria preciso sincronizá-los.
+
+Dois campos do simulador não servem para rotular: o `timestamp` da resposta, porque o gateway repete o anterior em uma falha, e o `event_type`, que descreve o mecanismo do evento (`transient` ou `permanent`), e não a fase.
+
+### 6.2 Exemplos de fronteira
+
+Com os limites da v1. Cada fase inclui o instante em que começa e exclui o instante em que termina:
+
+| `elapsed_s` | `label` | `in_transition` |
+|--:|:--|--:|
+| 0 | `normal` | 0 |
+| 299,999 | `normal` | 0 |
+| 300 | `pre_disaster` | 1 |
+| 479,999 | `pre_disaster` | 1 |
+| 480 | `pre_disaster` | 0 |
+| 600 | `disaster` | 1 |
+| 630 | `disaster` | 0 |
+| 900 | `post_disaster` | 1 |
+| 1020 | `post_disaster` | 0 |
+| 1200 | Fora do roteiro: a linha não entra no dataset | — |
+
+- **`in_transition`** marca a transição da fase global. Os controles recebem a mesma marca, embora os parâmetros deles não mudem.
+- **`crossed_phase`** marca a resposta que chegou em outra fase ou depois do fim do roteiro. Essas consultas ficam no dataset, mas fora do treino e do teste. Elas entram nas janelas das consultas seguintes, porque um gateway real as teria recebido.
+
+### 6.3 Fase global, dispositivo e disponibilidade
+
+O rótulo é do ambiente, e não do sensor. Um controle pode medir 24 °C, com bateria alta, durante o desastre: o rótulo dele é `disaster`, e a coluna `device_role` explica a situação na auditoria. Por isso, uma leitura isolada nem sempre basta para reconhecer a fase, e os modelos usam também o histórico recente e os outros sensores do gateway (janelas).
+
+`available` não depende da fase: vale 1 quando a consulta teve uma resposta válida e 0 quando não teve. Falha energética e falha de rede não criam outro rótulo.
+
+### 6.4 Confirmação do roteiro
+
+O rótulo só é confiável se o roteiro aconteceu como planejado. A organização confere isso em cada execução (seção 7.4): origem do tempo, aceitação e horário dos eventos, efeito das falhas e coleta até o fim da última fase. Uma execução reprovada é coletada de novo e não entra no dataset.
+
+O `run_id` identifica uma coleta: reúne o nome da execução e o `t0_ns`, e muda se ela for refeita.
+
+Casos particulares:
+
+- **Execução sem desastre (v2 e v3).** Todas as consultas são `normal`, inclusive durante as perturbações benignas.
+- **Começo fora do normal (v3).** Os sensores afetados são ligados já no estado da primeira fase, sem evento de entrada. O rótulo vale desde `t = 0`, e a primeira fase não tem transição.
+- **Volta ao normal sem desastre (v3).** O rótulo volta a ser `normal` quando o sensor começa a voltar aos valores originais. Essa volta faz parte do evento do pré-desastre, do tipo `transient`; por isso, o `event_name` continua `Pre-disaster` até ela terminar. As leituras só voltam à faixa original ao fim da transição, marcada em `in_transition`.
 
 ## Anexo: execuções da versão 3
 
