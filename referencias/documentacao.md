@@ -60,6 +60,8 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [9.8 Janelas temporais (notebook 06)](#98-janelas-temporais-notebook-06)
   - [9.9 Executar um notebook só](#99-executar-um-notebook-só)
   - [9.10 Avaliar um dataset próprio](#910-avaliar-um-dataset-próprio)
+- [10. Limites](#10-limites)
+- [11. Fontes](#11-fontes)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -1065,6 +1067,29 @@ Os notebooks 04, 05 e 06 guardam cada treino em `modelos/.previsoes/`, fora do g
 O F1 macro é a média das fases presentes no dataset e, com oito execuções ou mais, vem com o intervalo de 95% por execução (seção 9.3). "Alarmes falsos" é a fração das consultas em `normal` previstas como outra fase, e "crise prevista como normal", o contrário. As saídas ficam em `PASTA/resultados/`: `tabelas/metricas_por_modelo.csv`, `tabelas/metricas_por_fase.csv` e `figuras/matrizes_confusao.png`.
 
 Serve para testar cenários novos, e não para escolher a configuração dos modelos do projeto: para isso valem a v3 e a avaliação em execuções inéditas (seção 3.5).
+
+## 10. Limites
+
+| Limite | O que significa na prática |
+|:--|:--|
+| As leituras não têm memória | Cada temperatura é sorteada sem relação com a anterior nem com a dos vizinhos. Um sensor normal pode marcar 21 °C e, 5 s depois, 31 °C: o que informa é a faixa, não a curva |
+| A pressão não distingue as fases | A faixa é a mesma em todas |
+| Os sensores afetados mudam de fase juntos | O desastre não se espalha de um para outro |
+| O rótulo é do ambiente, não do sensor | Um sensor não afetado recebe `disaster` mesmo com leituras normais |
+| O rótulo muda no início da transição | Nos primeiros instantes, as leituras ainda se parecem com as da fase anterior (`in_transition = 1`) |
+| Os valores não foram calibrados | Um bom resultado aqui não garante o mesmo em campo. O dataset serve para comparar métodos em condições controladas |
+| As composições, o epicentro e as perturbações são hipóteses | São escolhas de modelagem, sem base em incidentes reais |
+| Há poucas execuções | Oito na v2 são poucas para estimativas precisas. As nove por composição da v3 permitem analisar a composição, a intensidade e a evolução separadamente, mas cada cruzamento entre elas tem só uma ou duas |
+| As execuções inéditas vêm do mesmo gerador | Elas usam as mesmas faixas e hipóteses da v3: não mostram como os modelos se sairiam em outro simulador ou em campo |
+| O plano da v3 foi refeito depois de uma primeira coleta | A mudança equilibrou as intensidades e as evoluções, e todas as execuções foram coletadas de novo (seção 3.2). As fases, as faixas de valores e os modelos testados não mudaram |
+
+## 11. Fontes
+
+- `referencias/TCC_v4.pdf`, seções 1.4 e 3.1: objetivos do estudo e comparação entre sensores e atributos de infraestrutura.
+- `referencias/Manual_IoTEventSim.pdf`, seções 6, 10 e 13: estrutura dos JSONs, operação dos gateways e agendamento de eventos.
+- Código do simulador em `iot-sim-main/src/iot_sim/`: `model.py`, `sensor.py`, `network.py`, `battery.py`, `sim.py`, `batch.py`, `gw.py` e `evman.py`.
+
+As faixas e taxas dos cenários foram propostas neste trabalho; não foram extraídas do artigo do IoTEventSim.
 
 ## Anexo: execuções da versão 3
 
