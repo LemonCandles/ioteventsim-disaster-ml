@@ -1,0 +1,37 @@
+{
+  "uuid": "cadea486-bb24-5260-a928-4f72f636667f",
+  "server_host": "127.0.0.1",
+  "server_port": 17052,
+  "resource_path": [
+    "device",
+    "data"
+  ],
+  "coordinate": {
+    "latitude": -18.92327,
+    "longitude": -48.275672
+  },
+  "battery_charge": 81.58,
+  "temperature_range": [
+    19.8,
+    31.5
+  ],
+  "pressure_range": [
+    1000.0,
+    1020.0
+  ],
+  "battery_transmit_discharge": 0.0092,
+  "battery_idle_discharge": 0.0269,
+  "drop_percentage": 1.0,
+  "delay_profiles": [
+    {
+      "probability": 90,
+      "min": 0.02,
+      "max": 0.12
+    },
+    {
+      "probability": 10,
+      "min": 0.12,
+      "max": 0.5
+    }
+  ]
+}

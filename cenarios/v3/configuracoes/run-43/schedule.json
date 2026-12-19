@@ -1,0 +1,192 @@
+[
+  {
+    "time_ms": 79000,
+    "device": "coap://127.0.0.1:14303/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 41.9,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 78,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 220000,
+    "device": "coap://127.0.0.1:14304/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        31.4,
+        39.8
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 50,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 360000,
+    "device": "coap://127.0.0.1:14301/device/data",
+    "event": {
+      "event_name": "Pre-disaster",
+      "event_type": "transient",
+      "temperature_range": [
+        27.3,
+        42.6
+      ],
+      "battery_transmit_discharge": 0.079,
+      "battery_idle_discharge": 0.265,
+      "drop_percentage": 10.6,
+      "delay_profiles": [
+        {
+          "probability": 80,
+          "min": 0.132,
+          "max": 0.794
+        },
+        {
+          "probability": 20,
+          "min": 0.794,
+          "max": 1.984
+        }
+      ],
+      "transition_duration_s": 108,
+      "transient_event_duration_s": 102,
+      "transient_event_return_s": 70
+    }
+  },
+  {
+    "time_ms": 360000,
+    "device": "coap://127.0.0.1:14303/device/data",
+    "event": {
+      "event_name": "Pre-disaster",
+      "event_type": "transient",
+      "temperature_range": [
+        27.1,
+        42.1
+      ],
+      "battery_transmit_discharge": 0.076,
+      "battery_idle_discharge": 0.254,
+      "drop_percentage": 10.1,
+      "delay_profiles": [
+        {
+          "probability": 80,
+          "min": 0.127,
+          "max": 0.761
+        },
+        {
+          "probability": 20,
+          "min": 0.761,
+          "max": 1.902
+        }
+      ],
+      "transition_duration_s": 108,
+      "transient_event_duration_s": 102,
+      "transient_event_return_s": 70
+    }
+  },
+  {
+    "time_ms": 360000,
+    "device": "coap://127.0.0.1:14304/device/data",
+    "event": {
+      "event_name": "Pre-disaster",
+      "event_type": "transient",
+      "temperature_range": [
+        27.4,
+        42.9
+      ],
+      "battery_transmit_discharge": 0.082,
+      "battery_idle_discharge": 0.272,
+      "drop_percentage": 10.9,
+      "delay_profiles": [
+        {
+          "probability": 80,
+          "min": 0.136,
+          "max": 0.816
+        },
+        {
+          "probability": 20,
+          "min": 0.816,
+          "max": 2.04
+        }
+      ],
+      "transition_duration_s": 108,
+      "transient_event_duration_s": 102,
+      "transient_event_return_s": 70
+    }
+  },
+  {
+    "time_ms": 360000,
+    "device": "coap://127.0.0.1:14353/device/data",
+    "event": {
+      "event_name": "Pre-disaster",
+      "event_type": "transient",
+      "temperature_range": [
+        27.5,
+        43.1
+      ],
+      "battery_transmit_discharge": 0.083,
+      "battery_idle_discharge": 0.277,
+      "drop_percentage": 11.1,
+      "delay_profiles": [
+        {
+          "probability": 80,
+          "min": 0.138,
+          "max": 0.83
+        },
+        {
+          "probability": 20,
+          "min": 0.83,
+          "max": 2.075
+        }
+      ],
+      "transition_duration_s": 108,
+      "transient_event_duration_s": 102,
+      "transient_event_return_s": 70
+    }
+  },
+  {
+    "time_ms": 360000,
+    "device": "coap://127.0.0.1:14354/device/data",
+    "event": {
+      "event_name": "Pre-disaster",
+      "event_type": "transient",
+      "temperature_range": [
+        26.6,
+        41.3
+      ],
+      "battery_transmit_discharge": 0.07,
+      "battery_idle_discharge": 0.232,
+      "drop_percentage": 9.3,
+      "delay_profiles": [
+        {
+          "probability": 80,
+          "min": 0.116,
+          "max": 0.697
+        },
+        {
+          "probability": 20,
+          "min": 0.697,
+          "max": 1.742
+        }
+      ],
+      "transition_duration_s": 108,
+      "transient_event_duration_s": 102,
+      "transient_event_return_s": 70
+    }
+  }
+]

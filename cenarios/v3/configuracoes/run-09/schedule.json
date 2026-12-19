@@ -1,0 +1,90 @@
+[
+  {
+    "time_ms": 32000,
+    "device": "coap://127.0.0.1:10903/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 35.1,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 74,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 316000,
+    "device": "coap://127.0.0.1:10906/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        29.3,
+        40.1
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 48,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 340000,
+    "device": "coap://127.0.0.1:10954/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 37.9,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 80,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 493000,
+    "device": "coap://127.0.0.1:10901/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 57.2,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 43,
+      "transient_event_return_s": 0
+    }
+  }
+]

@@ -1,0 +1,3 @@
+label,start_s,end_s,transition_duration_s
+disaster,0,270,0
+post_disaster,270,540,87

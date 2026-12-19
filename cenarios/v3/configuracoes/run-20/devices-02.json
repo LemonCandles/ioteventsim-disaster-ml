@@ -1,0 +1,8 @@
+{
+  "devices": [
+    "coap://127.0.0.1:12051/device/data",
+    "coap://127.0.0.1:12052/device/data",
+    "coap://127.0.0.1:12053/device/data",
+    "coap://127.0.0.1:12054/device/data"
+  ]
+}

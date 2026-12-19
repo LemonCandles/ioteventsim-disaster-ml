@@ -1,0 +1,37 @@
+{
+  "uuid": "c4510067-23cf-57d2-917e-1e19063fe664",
+  "server_host": "127.0.0.1",
+  "server_port": 13902,
+  "resource_path": [
+    "device",
+    "data"
+  ],
+  "coordinate": {
+    "latitude": -18.920218,
+    "longitude": -48.276022
+  },
+  "battery_charge": 69.09,
+  "temperature_range": [
+    25.1,
+    38.3
+  ],
+  "pressure_range": [
+    1000.0,
+    1020.0
+  ],
+  "battery_transmit_discharge": 0.047,
+  "battery_idle_discharge": 0.157,
+  "drop_percentage": 6.3,
+  "delay_profiles": [
+    {
+      "probability": 80,
+      "min": 0.079,
+      "max": 0.471
+    },
+    {
+      "probability": 20,
+      "min": 0.471,
+      "max": 1.177
+    }
+  ]
+}

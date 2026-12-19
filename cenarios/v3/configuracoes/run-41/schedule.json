@@ -1,0 +1,106 @@
+[
+  {
+    "time_ms": 64000,
+    "device": "coap://127.0.0.1:14104/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 36.5,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 68,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 69000,
+    "device": "coap://127.0.0.1:14101/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        29.3,
+        39.0
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 53,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 148000,
+    "device": "coap://127.0.0.1:14104/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 47.7,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 59,
+      "transient_event_return_s": 0
+    }
+  },
+  {
+    "time_ms": 379000,
+    "device": "coap://127.0.0.1:14101/device/data",
+    "event": {
+      "event_name": "Benign heating",
+      "event_type": "transient",
+      "delay_profiles": [],
+      "temperature_range": [
+        32.0,
+        40.6
+      ],
+      "transition_duration_s": 10,
+      "transient_event_duration_s": 42,
+      "transient_event_return_s": 10
+    }
+  },
+  {
+    "time_ms": 667000,
+    "device": "coap://127.0.0.1:14104/device/data",
+    "event": {
+      "event_name": "Benign congestion",
+      "event_type": "transient",
+      "delay_profiles": [
+        {
+          "probability": 70,
+          "min": 0.3,
+          "max": 1.0
+        },
+        {
+          "probability": 30,
+          "min": 1.0,
+          "max": 2.5
+        }
+      ],
+      "drop_percentage": 47.8,
+      "transition_duration_s": 0,
+      "transient_event_duration_s": 46,
+      "transient_event_return_s": 0
+    }
+  }
+]
