@@ -12,6 +12,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [2.3 Valores de cada fase](#23-valores-de-cada-fase)
   - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
   - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
+  - [2.6 Arquivos dos cenários](#26-arquivos-dos-cenários)
 
 ## 1. Visão geral
 
@@ -172,3 +173,30 @@ Em cada execução, um epicentro é sorteado entre os dois grupos (±0,006° em 
 | Região de Uberlândia | 🟦 Coordenada usada no manual do simulador |
 | Variações entre execuções | 🟩 Sorteadas pelos geradores de `cenarios/`, com semente fixa: 20261015 na versão 2 e 20261214 na versão 3 |
 | Evolução das fases e faixas de intensidade | 🟩 Na versão 3, seguem uma tabela planejada para equilibrar os casos |
+
+### 2.6 Arquivos dos cenários
+
+| Arquivo ou pasta | Para que serve |
+|:--|:--|
+| `cenarios/modelos/` | Sensor normal (`device-model.json`) e eventos (`event-*.json`) da v2 e da v3, no formato do simulador e com os valores de intensidade 1 |
+| `cenarios/v2/` e `cenarios/v3/` | O plano (`disaster-plan.json`), com sequências, durações, intensidades, topologia e probabilidades, e o gerador (`gerar_cenarios.py`), que sorteia as execuções a partir do plano e de uma semente |
+| `cenarios/v3_ineditas/` | O plano das 40 execuções inéditas (seção 3.5); usa o gerador da v3 |
+| `cenarios/ferramentas_cenarios.py` | Funções comuns aos dois geradores |
+| `cenarios/verificar_cenarios.py` | Confere as configurações com os carregadores do próprio simulador; os geradores o chamam no fim |
+| `cenarios/v*/configuracoes/` | As execuções de cada versão. As da v1 foram escritas à mão |
+
+Cada execução, em `configuracoes/run-XX/`, tem a mesma estrutura nas três versões, com os nomes usados pelo simulador:
+
+| Arquivo ou pasta | Para que serve |
+|:--|:--|
+| `devices/device-01-0001.json`… | Um JSON por sensor (gateway 01, sensor 0001), no estado inicial: normal, exceto para os sensores afetados nas execuções da v3 que começam em outra fase. |
+| `devices-01.json` e `devices-02.json` | Lista de sensores que cada gateway consulta. |
+| `schedule.json` | Instante em que cada sensor recebe cada evento. |
+| `roles.json` | Papel de cada sensor: controle, degradação, falha energética ou falha de rede. |
+| `phases.csv` | Início, fim e transição de cada fase da execução. |
+
+O `summary.json`, ao lado das execuções, guarda o que foi sorteado em cada uma, o intervalo entre consultas e o aquecimento da coleta.
+
+Os arquivos de `modelos/` também funcionam sem os geradores. Com um sensor ligado, o comando do simulador aplica um evento na hora: `iot-client coap://127.0.0.1:5001/device/data cenarios/modelos/event-disaster.json`.
+
+Os JSONs são validados pelos carregadores do simulador (`load_configs` e `load_schedule`) e pelos nomes dos campos de `DeviceConfig` e `EventConfig`, porque o simulador ignora em silêncio um campo com nome errado. Também são conferidos: portas e UUIDs únicos, pesos dos perfis de atraso que somam 100, listas dos gateways iguais aos sensores definidos, controles sem eventos de desastre, sensores com falha energética sem eventos posteriores, cada falha só no sensor com o papel dela e eventos transitórios que terminam antes do evento seguinte no mesmo sensor.
