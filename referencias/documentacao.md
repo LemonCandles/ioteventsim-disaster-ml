@@ -13,6 +13,11 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
   - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
   - [2.6 Arquivos dos cenários](#26-arquivos-dos-cenários)
+- [3. Versão 3: composições diferentes](#3-versão-3-composições-diferentes)
+  - [3.1 Composições](#31-composições)
+  - [3.2 Intensidade e evolução das fases](#32-intensidade-e-evolução-das-fases)
+  - [3.3 Diferenças em relação à v2](#33-diferenças-em-relação-à-v2)
+  - [3.4 Formas de avaliar](#34-formas-de-avaliar)
 - [4. Versão 2: execuções diferentes entre si](#4-versão-2-execuções-diferentes-entre-si)
   - [4.1 Diagnóstico da versão 1](#41-diagnóstico-da-versão-1)
   - [4.2 O que muda e por quê](#42-o-que-muda-e-por-quê)
@@ -21,6 +26,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [5.1 Topologia e papéis](#51-topologia-e-papéis)
   - [5.2 Parâmetros](#52-parâmetros)
   - [5.3 Cronograma](#53-cronograma)
+- [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
 
@@ -209,6 +215,79 @@ Os arquivos de `modelos/` também funcionam sem os geradores. Com um sensor liga
 
 Os JSONs são validados pelos carregadores do simulador (`load_configs` e `load_schedule`) e pelos nomes dos campos de `DeviceConfig` e `EventConfig`, porque o simulador ignora em silêncio um campo com nome errado. Também são conferidos: portas e UUIDs únicos, pesos dos perfis de atraso que somam 100, listas dos gateways iguais aos sensores definidos, controles sem eventos de desastre, sensores com falha energética sem eventos posteriores, cada falha só no sensor com o papel dela e eventos transitórios que terminam antes do evento seguinte no mesmo sensor.
 
+## 3. Versão 3: composições diferentes
+
+Na v2, as sete execuções com desastre percorrem sempre o mesmo ciclo: normal, pré-desastre, desastre e pós-desastre. Um modelo pode ter bom resultado nela sem que se saiba se reconhece cada estado ou se depende dessa sequência. A v3 varia a **composição** das execuções: quais estados aparecem, em que ordem e em qual deles a execução começa. O fenômeno, os parâmetros de cada fase, os papéis, o epicentro, as falhas, a coleta e a rotulagem são os da v2. As 72 execuções estão no [anexo](#anexo-execuções-da-versão-3).
+
+### 3.1 Composições
+
+As composições e todos os valores sorteados estão em `disaster-plan.json`. Na tabela de execuções, as sequências aparecem pelo código, que é o valor gravado em `configuracoes/summary.json`.
+
+| Código | Sequência | O que testa |
+|:--|:--|:--|
+| `normal` | normal | Linha de base e alarmes falsos |
+| `normal_disaster` | normal → desastre | Desastre súbito, sem aviso |
+| `alert_without_disaster` | normal → pré → normal | Pré-desastre que não evolui |
+| `without_recovery` | normal → pré → desastre | Execução que termina na fase crítica |
+| `sudden_with_recovery` | normal → desastre → pós | Recuperação sem ter havido pré-desastre |
+| `full_cycle` | normal → pré → desastre → pós | Referência: a sequência da v2 |
+| `start_in_pre_disaster` | pré → desastre | Começo fora do normal |
+| `start_in_disaster` | desastre → pós | Começo na fase crítica |
+
+Cada composição tem nove execuções, com sementes diferentes. A numeração é intercalada: as execuções 01 a 08 têm uma de cada composição, assim como 09 a 16, e assim por diante, até 65 a 72. Como a coleta é feita nesses nove lotes, nenhuma composição fica associada a um momento da coleta.
+
+### 3.2 Intensidade e evolução das fases
+
+A intensidade e a evolução de cada execução seguem uma tabela fixa (`planned_runs`, em `disaster-plan.json`). Dentro de cada faixa, o valor é sorteado.
+
+As faixas de intensidade são baixa (0,7 a 0,9), média (0,9 a 1,1) e alta (1,1 a 1,3). A evolução é a parte da fase até os parâmetros dela serem atingidos:
+
+| Fase | Evolução | Parte da fase | O que representa |
+|:--|:--|:--|:--|
+| Pré-desastre | Rápida | 15% a 30% | Agravamento brusco, seguido de um longo período já desenvolvido |
+| | Gradual | 40% a 70% | A evolução da v2 |
+| | Lenta | 80% a 100% | Sinais fracos durante quase toda a fase |
+| Desastre | Brusca | 20 a 45 s (6% a 18%) | A evolução da v2 |
+| | Progressiva | 25% a 45% | Agravamento em etapas |
+| Pós-desastre | Livre | 60 a 150 s (18% a 54%) | A evolução da v2 |
+| | Rápida | 15% a 30% | Recuperação rápida |
+| | Lenta | 50% a 70% | Recuperação demorada |
+| Primeira fase fora do normal | Desenvolvido | Desde o início | Execuções que começam em pré-desastre ou em desastre |
+
+O desastre não tem evolução lenta como a do pré-desastre. O rótulo muda no início da transição; com uma transição quase do tamanho da fase, haveria minutos rotulados `disaster` com leituras ainda normais.
+
+**Equilíbrio.** Em cada composição com pré-desastre ou desastre, três execuções têm intensidade baixa, três média e três alta, e as evoluções são distribuídas entre as faixas:
+
+| Fase | Evolução | Baixa | Média | Alta |
+|:--|:--|--:|--:|--:|
+| Pré-desastre | Rápida, gradual ou lenta (cada uma) | 3 | 3 | 3 |
+| Desastre | Brusca | 8 | 7 | 8 |
+| | Progressiva | 7 | 8 | 7 |
+| Pós-desastre | Rápida, livre ou lenta (cada uma) | 3 | 3 | 3 |
+
+Assim, o efeito da evolução não se confunde com o da intensidade. Cada repetição, que é também um lote de coleta, mistura as três faixas e todas as evoluções. O plano foi definido depois de uma primeira coleta da v3, com as mesmas composições e faixas, em que parte das execuções era sorteada livremente: nela, por exemplo, sete das nove recuperações livres tinham intensidade média. Essa coleta foi descartada e nenhuma execução dela está no dataset.
+
+### 3.3 Diferenças em relação à v2
+
+| Situação | Como é simulada |
+|:--|:--|
+| Começo fora do normal | Os sensores afetados já são ligados com os parâmetros da primeira fase (`devices/*.json`), sem evento de entrada. Os controles começam normais. |
+| Volta ao normal | O evento do pré-desastre é do tipo `transient`: ao fim da fase, o próprio simulador leva o sensor de volta aos parâmetros originais, em 60 a 150 s. Durante a volta, o `event_name` continua `Pre-disaster`. |
+| Execução sem desastre | Não há falha energética nem falha de rede: os sensores afetados têm papel `degradation`. |
+| Falhas no desastre progressivo | As falhas energética e de rede só ocorrem depois que a transição termina, porque um evento novo cancelaria a transição em andamento. |
+| Execução que termina no desastre | A falha de rede acaba pelo menos 90 s antes do fim, para que a volta do sensor possa ser verificada. |
+| Duração da linha de base | 600 a 900 s (na v2, 1200 s), para a classe `normal` não dominar o dataset. |
+| Perturbações benignas | Só na primeira fase normal. Duas execuções da linha de base (01 e 25) não têm nenhuma. |
+| Carga inicial | Sorteada como na v2. Se o consumo previsto puder esgotar um sensor afetado sem falha planejada, a carga é sorteada de novo acima desse consumo, com 5 p.p. de folga. |
+| Aquecimento da coleta | 120 s em vez de 60 s (`warmup_s`, no plano): sensores que já começam degradados perdem mais consultas, e o gateway só grava depois da primeira resposta válida. |
+
+### 3.4 Formas de avaliar
+
+A composição, registrada em `configuracoes/summary.json`, é um dado do roteiro: serve para separar treino e teste e para analisar erros, nunca como atributo. Há duas formas de avaliar:
+
+- **execução nova:** o modelo viu outras execuções da mesma composição;
+- **composição nova:** as nove execuções da composição ficam fora do treino.
+
 ## 4. Versão 2: execuções diferentes entre si
 
 A v2 refina o cenário da v1 a partir do que os primeiros modelos revelaram. O fenômeno, as quatro classes e a forma de rotular continuam os mesmos; o cenário deixa de ser uma única execução fixa e passa a ser um conjunto de execuções diferentes entre si.
@@ -342,3 +421,82 @@ O tempo t = 0 é o início do coordenador de eventos (`ev-man`), depois que disp
 O agendamento completo (`schedule.json`) contém 26 POSTs: 8 de pré-desastre, 8 de desastre, 4 de falhas especiais e 6 de recuperação. Os instantes são planejados; o recebimento CoAP e o temporizador energético introduzem pequenas diferenças. Uma execução só é considerada consistente depois de confirmar a aceitação dos eventos e observar os comportamentos previstos. O coordenador termina após enviar os eventos de 900 s, mas a coleta deve continuar até 1200 s.
 
 As duas falhas ocorrem aos 690 s, com transição zero: `*-0001` recebe descarga em repouso de 120 p.p./min e se esgota em até cerca de 60 s, e `*-0002` perde 100% das consultas por 60 s e volta ao perfil de desastre. Na recuperação, a descarga desacelera, sem recompor a carga perdida, e os dois sensores esgotados não recebem evento. Na transição, os perfis de atraso mudam de uma vez, na metade (aos 390 s no pré-desastre).
+
+## Anexo: execuções da versão 3
+
+| Exec. | Composição | Fases e durações (s) | Sensores | Int. | Evolução | Contr. | Degr. | Energia | Rede | Benig. |
+|:--|:--|:--|:--|--:|:--|--:|--:|--:|--:|--:|
+| 01 | `normal` | N 720 | 5 + 4 | — | — | 9 | 0 | 0 | 0 | 0 |
+| 02 | `normal_disaster` | N 300 → D 240 | 4 + 5 | 1,00 | D brusca | 5 | 2 | 0 | 2 | 1 |
+| 03 | `alert_without_disaster` | N 360 → Pré 300 → N 300 | 4 + 6 | 0,78 | Pré rápida | 2 | 8 | 0 | 0 | 3 |
+| 04 | `without_recovery` | N 300 → Pré 210 → D 270 | 5 + 6 | 1,09 | Pré gradual; D brusca | 5 | 4 | 1 | 1 | 1 |
+| 05 | `sudden_with_recovery` | N 270 → D 330 → Pós 270 | 6 + 5 | 1,23 | D progressiva; Pós livre | 6 | 2 | 1 | 2 | 2 |
+| 06 | `full_cycle` | N 330 → Pré 300 → D 240 → Pós 360 | 6 + 4 | 0,79 | Pré lenta; D progressiva; Pós lenta | 3 | 3 | 2 | 2 | 1 |
+| 07 | `start_in_pre_disaster` | Pré 300 → D 270 | 4 + 6 | 1,24 | Pré desenvolvido; D brusca | 6 | 2 | 1 | 1 | 0 |
+| 08 | `start_in_disaster` | D 240 → Pós 330 | 5 + 4 | 1,19 | D desenvolvido; Pós rápida | 2 | 5 | 1 | 1 | 0 |
+| 09 | `normal` | N 840 | 6 + 6 | — | — | 12 | 0 | 0 | 0 | 4 |
+| 10 | `normal_disaster` | N 330 → D 300 | 4 + 4 | 1,15 | D progressiva | 3 | 4 | 1 | 0 | 0 |
+| 11 | `alert_without_disaster` | N 360 → Pré 240 → N 360 | 5 + 4 | 0,99 | Pré lenta | 2 | 7 | 0 | 0 | 1 |
+| 12 | `without_recovery` | N 360 → Pré 240 → D 240 | 4 + 6 | 0,99 | Pré rápida; D progressiva | 4 | 4 | 0 | 2 | 0 |
+| 13 | `sudden_with_recovery` | N 330 → D 300 → Pós 240 | 6 + 5 | 0,81 | D brusca; Pós livre | 5 | 4 | 1 | 1 | 0 |
+| 14 | `full_cycle` | N 300 → Pré 330 → D 300 → Pós 270 | 5 + 4 | 1,17 | Pré gradual; D brusca; Pós rápida | 5 | 3 | 1 | 0 | 3 |
+| 15 | `start_in_pre_disaster` | Pré 330 → D 270 | 6 + 4 | 0,89 | Pré desenvolvido; D progressiva | 3 | 5 | 1 | 1 | 0 |
+| 16 | `start_in_disaster` | D 240 → Pós 270 | 6 + 5 | 1,04 | D desenvolvido; Pós lenta | 5 | 5 | 0 | 1 | 0 |
+| 17 | `normal` | N 600 | 5 + 6 | — | — | 11 | 0 | 0 | 0 | 3 |
+| 18 | `normal_disaster` | N 330 → D 330 | 6 + 6 | 0,82 | D brusca | 5 | 6 | 0 | 1 | 1 |
+| 19 | `alert_without_disaster` | N 300 → Pré 210 → N 360 | 4 + 4 | 0,79 | Pré gradual | 3 | 5 | 0 | 0 | 2 |
+| 20 | `without_recovery` | N 270 → Pré 210 → D 300 | 5 + 4 | 0,76 | Pré lenta; D brusca | 3 | 3 | 1 | 2 | 1 |
+| 21 | `sudden_with_recovery` | N 330 → D 360 → Pós 270 | 6 + 4 | 0,90 | D progressiva; Pós rápida | 5 | 3 | 1 | 1 | 2 |
+| 22 | `full_cycle` | N 360 → Pré 300 → D 330 → Pós 360 | 4 + 6 | 1,29 | Pré rápida; D progressiva; Pós lenta | 5 | 3 | 1 | 1 | 2 |
+| 23 | `start_in_pre_disaster` | Pré 270 → D 360 | 6 + 5 | 1,04 | Pré desenvolvido; D brusca | 3 | 5 | 1 | 2 | 0 |
+| 24 | `start_in_disaster` | D 270 → Pós 270 | 5 + 6 | 1,17 | D desenvolvido; Pós livre | 3 | 7 | 1 | 0 | 0 |
+| 25 | `normal` | N 720 | 4 + 5 | — | — | 9 | 0 | 0 | 0 | 0 |
+| 26 | `normal_disaster` | N 330 → D 240 | 5 + 6 | 0,98 | D brusca | 6 | 4 | 1 | 0 | 2 |
+| 27 | `alert_without_disaster` | N 360 → Pré 210 → N 300 | 4 + 5 | 1,11 | Pré rápida | 4 | 5 | 0 | 0 | 1 |
+| 28 | `without_recovery` | N 240 → Pré 270 → D 270 | 6 + 4 | 0,72 | Pré gradual; D progressiva | 4 | 4 | 0 | 2 | 1 |
+| 29 | `sudden_with_recovery` | N 300 → D 300 → Pós 360 | 6 + 6 | 0,98 | D brusca; Pós lenta | 3 | 7 | 1 | 1 | 3 |
+| 30 | `full_cycle` | N 240 → Pré 270 → D 270 → Pós 270 | 5 + 5 | 0,90 | Pré lenta; D progressiva; Pós rápida | 4 | 3 | 1 | 2 | 3 |
+| 31 | `start_in_pre_disaster` | Pré 270 → D 360 | 5 + 4 | 1,11 | Pré desenvolvido; D progressiva | 3 | 4 | 2 | 0 | 0 |
+| 32 | `start_in_disaster` | D 330 → Pós 240 | 4 + 6 | 0,82 | D desenvolvido; Pós livre | 2 | 6 | 1 | 1 | 0 |
+| 33 | `normal` | N 750 | 5 + 6 | — | — | 11 | 0 | 0 | 0 | 3 |
+| 34 | `normal_disaster` | N 270 → D 300 | 6 + 5 | 1,26 | D progressiva | 6 | 4 | 0 | 1 | 1 |
+| 35 | `alert_without_disaster` | N 240 → Pré 270 → N 300 | 6 + 5 | 0,80 | Pré lenta | 5 | 6 | 0 | 0 | 3 |
+| 36 | `without_recovery` | N 360 → Pré 330 → D 240 | 5 + 5 | 1,27 | Pré rápida; D brusca | 4 | 2 | 2 | 2 | 3 |
+| 37 | `sudden_with_recovery` | N 270 → D 240 → Pós 240 | 6 + 6 | 1,10 | D progressiva; Pós rápida | 6 | 4 | 1 | 1 | 2 |
+| 38 | `full_cycle` | N 270 → Pré 300 → D 330 → Pós 240 | 4 + 4 | 1,03 | Pré gradual; D brusca; Pós lenta | 4 | 0 | 2 | 2 | 1 |
+| 39 | `start_in_pre_disaster` | Pré 210 → D 240 | 5 + 5 | 0,89 | Pré desenvolvido; D brusca | 4 | 5 | 0 | 1 | 0 |
+| 40 | `start_in_disaster` | D 270 → Pós 360 | 5 + 6 | 0,91 | D desenvolvido; Pós livre | 4 | 6 | 1 | 0 | 0 |
+| 41 | `normal` | N 810 | 5 + 4 | — | — | 9 | 0 | 0 | 0 | 5 |
+| 42 | `normal_disaster` | N 270 → D 330 | 5 + 4 | 0,85 | D progressiva | 4 | 1 | 2 | 2 | 1 |
+| 43 | `alert_without_disaster` | N 360 → Pré 210 → N 240 | 4 + 5 | 1,22 | Pré gradual | 4 | 5 | 0 | 0 | 2 |
+| 44 | `without_recovery` | N 300 → Pré 330 → D 360 | 6 + 4 | 1,00 | Pré lenta; D progressiva | 5 | 2 | 2 | 1 | 3 |
+| 45 | `sudden_with_recovery` | N 270 → D 270 → Pós 360 | 5 + 4 | 0,93 | D brusca; Pós livre | 4 | 3 | 1 | 1 | 1 |
+| 46 | `full_cycle` | N 270 → Pré 240 → D 270 → Pós 330 | 4 + 5 | 0,79 | Pré rápida; D brusca; Pós rápida | 4 | 4 | 1 | 0 | 2 |
+| 47 | `start_in_pre_disaster` | Pré 270 → D 300 | 4 + 4 | 1,25 | Pré desenvolvido; D brusca | 2 | 4 | 1 | 1 | 0 |
+| 48 | `start_in_disaster` | D 270 → Pós 240 | 6 + 5 | 1,21 | D desenvolvido; Pós lenta | 6 | 2 | 2 | 1 | 0 |
+| 49 | `normal` | N 840 | 6 + 5 | — | — | 11 | 0 | 0 | 0 | 4 |
+| 50 | `normal_disaster` | N 300 → D 360 | 4 + 4 | 1,14 | D brusca | 4 | 3 | 0 | 1 | 2 |
+| 51 | `alert_without_disaster` | N 300 → Pré 300 → N 270 | 6 + 4 | 1,10 | Pré rápida | 4 | 6 | 0 | 0 | 2 |
+| 52 | `without_recovery` | N 330 → Pré 210 → D 330 | 6 + 6 | 1,30 | Pré lenta; D brusca | 6 | 5 | 1 | 0 | 0 |
+| 53 | `sudden_with_recovery` | N 270 → D 240 → Pós 270 | 6 + 6 | 0,81 | D progressiva; Pós lenta | 7 | 2 | 1 | 2 | 3 |
+| 54 | `full_cycle` | N 270 → Pré 270 → D 330 → Pós 270 | 6 + 5 | 0,71 | Pré gradual; D progressiva; Pós livre | 4 | 3 | 2 | 2 | 3 |
+| 55 | `start_in_pre_disaster` | Pré 240 → D 330 | 6 + 5 | 0,98 | Pré desenvolvido; D progressiva | 4 | 6 | 0 | 1 | 0 |
+| 56 | `start_in_disaster` | D 240 → Pós 270 | 6 + 6 | 0,80 | D desenvolvido; Pós rápida | 6 | 5 | 1 | 0 | 0 |
+| 57 | `normal` | N 630 | 5 + 5 | — | — | 10 | 0 | 0 | 0 | 3 |
+| 58 | `normal_disaster` | N 360 → D 270 | 4 + 5 | 1,08 | D progressiva | 3 | 2 | 2 | 2 | 3 |
+| 59 | `alert_without_disaster` | N 330 → Pré 270 → N 330 | 4 + 6 | 1,03 | Pré gradual | 3 | 7 | 0 | 0 | 1 |
+| 60 | `without_recovery` | N 330 → Pré 300 → D 300 | 4 + 4 | 0,72 | Pré rápida; D progressiva | 3 | 3 | 1 | 1 | 2 |
+| 61 | `sudden_with_recovery` | N 360 → D 360 → Pós 360 | 6 + 4 | 1,20 | D brusca; Pós lenta | 3 | 5 | 1 | 1 | 0 |
+| 62 | `full_cycle` | N 330 → Pré 300 → D 300 → Pós 300 | 6 + 5 | 1,14 | Pré lenta; D brusca; Pós livre | 5 | 4 | 1 | 1 | 2 |
+| 63 | `start_in_pre_disaster` | Pré 300 → D 330 | 5 + 4 | 0,85 | Pré desenvolvido; D brusca | 4 | 3 | 1 | 1 | 0 |
+| 64 | `start_in_disaster` | D 240 → Pós 240 | 6 + 5 | 1,06 | D desenvolvido; Pós rápida | 3 | 6 | 1 | 1 | 0 |
+| 65 | `normal` | N 750 | 4 + 5 | — | — | 9 | 0 | 0 | 0 | 5 |
+| 66 | `normal_disaster` | N 360 → D 330 | 5 + 6 | 0,71 | D brusca | 6 | 1 | 2 | 2 | 2 |
+| 67 | `alert_without_disaster` | N 360 → Pré 300 → N 330 | 5 + 5 | 1,16 | Pré lenta | 5 | 5 | 0 | 0 | 2 |
+| 68 | `without_recovery` | N 300 → Pré 210 → D 300 | 6 + 6 | 1,27 | Pré gradual; D progressiva | 2 | 8 | 1 | 1 | 3 |
+| 69 | `sudden_with_recovery` | N 240 → D 330 → Pós 240 | 6 + 5 | 0,87 | D brusca; Pós rápida | 5 | 2 | 2 | 2 | 1 |
+| 70 | `full_cycle` | N 300 → Pré 210 → D 360 → Pós 360 | 6 + 5 | 0,96 | Pré rápida; D progressiva; Pós livre | 4 | 5 | 0 | 2 | 1 |
+| 71 | `start_in_pre_disaster` | Pré 300 → D 300 | 6 + 5 | 0,93 | Pré desenvolvido; D progressiva | 6 | 4 | 0 | 1 | 0 |
+| 72 | `start_in_disaster` | D 330 → Pós 330 | 6 + 5 | 0,73 | D desenvolvido; Pós lenta | 7 | 2 | 2 | 0 | 0 |
+
+N: normal; D: desastre. Sensores: gw-001 + gw-002. Int.: intensidade. Contr., Degr., Energia e Rede: quantidade de sensores de controle, com degradação, com falha energética e com falha de rede. Benig.: perturbações benignas. As transições, os epicentros e as sementes estão em `configuracoes/summary.json`.
