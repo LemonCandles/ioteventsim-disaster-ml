@@ -39,6 +39,14 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [7.2 Mapa ao vivo do simulador](#72-mapa-ao-vivo-do-simulador)
   - [7.3 Restrições do simulador](#73-restrições-do-simulador)
   - [7.4 Organização e conferência](#74-organização-e-conferência)
+- [8. Dataset](#8-dataset)
+  - [8.1 Comparação entre as versões](#81-comparação-entre-as-versões)
+  - [8.2 O que o simulador grava](#82-o-que-o-simulador-grava)
+  - [8.3 Como cada campo foi adaptado](#83-como-cada-campo-foi-adaptado)
+  - [8.4 Dicionário das colunas](#84-dicionário-das-colunas)
+  - [8.5 Valores ausentes e zeros](#85-valores-ausentes-e-zeros)
+  - [8.6 Importação para análise](#86-importação-para-análise)
+  - [8.7 Valores configurados e observados](#87-valores-configurados-e-observados)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -641,6 +649,151 @@ Uma observação sobre os registros:
   - *O que aconteceu na v2.* Duas tentativas não foram gravadas: `device-01-0001` na execução 04 e `device-02-0004` na execução 08. As duas foram timeouts enviados 13,8 s e 9,2 s antes de `t0`, fora do ciclo; o dataset não perdeu nenhuma tentativa. Os detalhes estão em `check_details.initial_attempts_not_logged` de `v2/execucao.json`.
   - *O que aconteceu na v3.* Quarenta e quatro tentativas de 37 sensores não foram gravadas, todas timeouts ocorridos mais de 100 s antes de `t0`. O dataset não perdeu nenhuma tentativa.
   - *Como evitar.* A coleta da v2 esperou 17 s entre os gateways e o `ev-man`; a coleta atual espera pelo menos 60 s: para uma tentativa ser perdida dentro do ciclo, seriam necessários pelo menos quatro timeouts seguidos no mesmo sensor (chance da ordem de 1 em 100 milhões).
+
+## 8. Dataset
+
+Cada linha representa **uma tentativa de consulta CoAP feita por um gateway (`iot-gw`) a um sensor**, incluindo as malsucedidas. As três versões têm as mesmas 26 colunas, com nomes e valores que seguem o simulador, em inglês. O CSV usa UTF-8, vírgula como separador e ponto decimal.
+
+### 8.1 Comparação entre as versões
+
+| | Versão 1 | Versão 2 | Versão 3 |
+|:--|--:|--:|--:|
+| Execuções (com desastre / sem desastre) | 1 / 0 | 7 / 1 | 54 / 18 |
+| Sensores por execução | 10 | 8–12 | 8–12 |
+| Duração do ciclo (s) | 1200 | 1110–1320 | 450–1260 |
+| Carga na primeira leitura (%) | 94–100 | 60–100 | 52–100 |
+| Papéis (controle / degradação / falha energética / falha de rede) | 2 / 4 / 2 / 2 | 38 / 30 / 7 / 8 | 348 / 265 / 56 / 61 |
+| Perturbações benignas | 0 | 15 | 104 |
+| Tentativas | 2.062 | 17.812 | 103.192 |
+| `normal` | 586 (28,4%) | 6.649 (37,3%) | 45.389 (44,0%) |
+| `pre_disaster` | 539 (26,1%) | 3.755 (21,1%) | 17.629 (17,1%) |
+| `disaster` | 436 (21,1%) | 3.681 (20,7%) | 25.480 (24,7%) |
+| `post_disaster` | 501 (24,3%) | 3.727 (20,9%) | 14.694 (14,2%) |
+| Disponibilidade geral | 82,3% | 89,8% | 90,9% |
+| Disponibilidade no desastre | 63,8% | 77,0% | 79,7% |
+| Respostas que cruzaram fronteira de fase | 2 | 16 | 97 |
+| F1 macro, só nível de bateria (Random Forest) | 0,71 | 0,34 | — |
+| F1 macro, melhor conjunto de atributos (Random Forest) | 0,80 | 0,55 | — |
+
+A carga mínima da v3 é menor porque parte dos sensores já é ligada em estado degradado e descarrega durante o aquecimento. As duas últimas linhas não foram calculadas para a v3, avaliada com janelas de 60 s em `modelos/05_composicao_estados.ipynb`; as da v1 e da v2 vêm de `modelos/03_comparacao_versoes.ipynb`. Na v1, a avaliação treina em um gateway e testa no outro, dentro da única execução. Na v2, treina em sete execuções e testa na oitava. A queda mostra que a v1 permitia um atalho — o nível de bateria indicava o tempo decorrido — que a v2 removeu.
+
+Todas as execuções das três versões terminaram com `status = completed`. Na v2, todos os 158 eventos (de 3 a 28 por execução) foram aceitos e registrados pelos sensores no máximo 0,37 s depois do agendado; na v3, todos os 848 (de 0 a 29 por execução), no máximo 0,94 s depois.
+
+### 8.2 O que o simulador grava
+
+O gateway do simulador (`iot-gw`) grava uma linha por consulta, inclusive quando o sensor não responde, com 12 campos:
+
+| Campo | O que significa |
+|:--|:--|
+| `temperature` | Temperatura sorteada na faixa da fase em vigor (°C) |
+| `pressure` | Pressão sorteada entre 1000 e 1020 hPa, em todas as fases |
+| `battery` | Carga restante do sensor (%) |
+| `message_id` | Número da tentativa do gateway para aquele sensor |
+| `sent_time` | Relógio do gateway no envio (ns) |
+| `receipt_time` | Relógio do gateway na chegada da resposta (ns); `-1` se não chegou |
+| `error` | 0 respondeu, 1 sem resposta, 2 consulta pulada porque a anterior ainda estava pendente |
+| `latitude`, `longitude` | Posição escrita no JSON do sensor; o simulador só a devolve |
+| `uri` | Endereço CoAP do sensor na máquina, com uma porta própria |
+| `uuid` | Identificador do sensor |
+| `timestamp` | Relógio do sensor na resposta (s) |
+
+Numa falha, a linha traz `error` 1 ou 2, `receipt_time` igual a `-1` e zeros em temperatura, pressão e bateria.
+
+### 8.3 Como cada campo foi adaptado
+
+O `organizar_dados.py` faz a mesma adaptação em todas as versões. Cada campo entra no dataset com o mínimo de mudança, e cada mudança evita uma leitura errada:
+
+| Campo do simulador | No dataset | Adaptação | Por quê |
+|:--|:--|:--|:--|
+| `temperature`, `pressure`, `battery` | mesmo nome | Os zeros das falhas viram vazio | Zero não é medição: uma bateria em 0% seria lida como real e distorceria as médias |
+| `message_id` | mesmo nome | Nenhuma | Ordena as tentativas de cada sensor, base da taxa de falhas |
+| `sent_time` | mesmo nome | Nenhuma | O rótulo e o tempo da execução saem dele |
+| `receipt_time` | mesmo nome | O `-1` das falhas vira vazio | `-1` não é horário: daria latência negativa |
+| `error` | mesmo nome | Nenhuma | É um código (0, 1 ou 2), não uma grandeza; por isso não entra nos modelos, que usam `available` |
+| `latitude`, `longitude` | mesmo nome | Lidas do JSON do cenário | O valor é o mesmo; o cenário é a fonte única da posição, do papel e do gateway |
+| `uri` | `device_id`, `gateway_id` | O endereço vira o nome do sensor no cenário | A porta muda a cada execução; o nome (`device-01-0001`) é estável e liga a linha ao papel do sensor |
+| `uuid` | não entra | Só confere se a resposta veio do sensor esperado; se não bater, o script para | Identifica, não mede |
+| `timestamp` | não entra | Descartado; o `timestamp` do dataset é calculado do horário de envio | Durante as falhas, o gateway repete o horário da última resposta |
+
+Também ficam fora as consultas antes do instante zero (o aquecimento) e depois do fim da última fase. Nenhum valor é preenchido nem interpolado: a falha continua registrada em `available` e `error`.
+
+Os nomes das colunas e dos valores seguem a nomenclatura do simulador, em inglês.
+
+### 8.4 Dicionário das colunas
+
+Das 26 colunas, **9 vêm dos campos do simulador, 8 são calculadas pelo projeto e 9 vêm dos cenários**.
+
+| Coluna | Origem | Tipo ao importar | Unidade / valores | Significado |
+|:--|:--|:--|:--|:--|
+| `timestamp` | 🟩 Calculada | texto ou data UTC | ISO 8601 | Instante de envio da consulta, em UTC. |
+| `run_id` | 🟩 Cenário | texto | `run-XX-<t0_ns>` | Identificador da execução: nome da configuração e origem temporal registrada antes do `ev-man`. Separa execuções entre treino e teste. |
+| `device_id` | 🟩 Cenário | texto | `device-01-0001`, `device-02-0006`… | Nome do arquivo de configuração do sensor. Na v2 e na v3, o mesmo nome em execuções diferentes é outro sensor. |
+| `gateway_id` | 🟩 Cenário | texto | `gw-001` ou `gw-002` | Grupo de coleta definido pelas listas de gateways da configuração (`devices-01.json` e `devices-02.json`). |
+| `latitude` | 🟦 Simulador | decimal | graus | Coordenada ilustrativa da configuração do sensor. Continua preenchida em falhas; não é uma localização medida na resposta. |
+| `longitude` | 🟦 Simulador | decimal | graus | Coordenada ilustrativa da configuração do sensor. |
+| `temperature` | 🟦 Simulador | decimal, aceita ausentes | °C | Leitura retornada pelo simulador em uma resposta válida. |
+| `pressure` | 🟦 Simulador | decimal, aceita ausentes | hPa, convenção do cenário | Leitura de pressão retornada pelo simulador. A faixa não foi calibrada à localização ilustrativa. |
+| `battery` | 🟦 Simulador | decimal, aceita ausentes | 0 a 100% | Carga informada na resposta válida. Não é preenchida com zero apenas porque houve falha. |
+| `battery_rate_pp_min` | 🟩 Calculada | decimal, aceita ausentes | p.p./min | Descarga observada: diferença entre a carga da resposta válida mais recente feita pelo menos 60 s antes e a carga atual, dividida pelo intervalo. Ausente em falhas e no primeiro minuto de cada sensor. Mede o consumo recente sem depender da carga inicial. |
+| `latency_ms` | 🟩 Calculada | decimal, aceita ausentes | ms | `receipt_time - sent_time` de uma resposta com medições, ambos gravados pelo gateway no relógio do sistema. Inclui a comunicação CoAP e eventuais retransmissões; não é o atraso configurado no JSON. |
+| `drop_rate` | 🟩 Calculada | decimal | proporção de 0 a 1 | Fração de consultas sem medições válidas nas últimas até 12 tentativas deste sensor, incluindo a tentativa da linha. Conta também as tentativas anteriores a `t0` que o gateway registrou, por serem observações já disponíveis. Inclui timeouts e respostas `5.03`; não é uma medição da perda de pacotes no enlace. |
+| `drop_window_n` | 🟩 Calculada | inteiro | 1 a 12 | Quantidade efetiva de tentativas usada no denominador de `drop_rate`. |
+| `available` | 🟩 Calculada | inteiro | 0 ou 1 | 1 quando o gateway registrou resposta válida (`error = 0` e `receipt_time` preenchido); 0 nos demais casos. |
+| `error` | 🟦 Simulador | inteiro | 0, 1 ou 2 | Código gravado pelo gateway: 0 é resposta válida; 1, sem resposta, reúne timeout e `5.03 Service Unavailable` (bateria esgotada), que o CSV do gateway não distingue; 2 indica consulta pulada porque a anterior ainda estava pendente. É um código, não uma grandeza. A contagem por tipo de falha fica em `execucao.json`, a partir de `gw-001.log` e `gw-002.log`. |
+| `event_type` | 🟩 Cenário | texto | `none`, `permanent`, `transient` | Tipo do último evento agendado para o sensor até o envio, segundo o agendamento da execução (`schedule.json`) e a confirmação dos POSTs. `none` indica o estado inicial. Metadado de auditoria. |
+| `event_name` | 🟩 Cenário | texto | nome do evento vigente | Nome desse evento (`Normal` antes do primeiro; nas execuções da v3 que começam em outra fase, o nome dessa fase para os sensores afetados). Um evento transitório vale até o fim de sua volta, e então retorna ao anterior. Inclui o período de transição gradual. Metadado de auditoria. |
+| `device_role` | 🟩 Cenário | texto | `control`, `degradation`, `energy_failure`, `network_failure` | Papel do sensor no roteiro (`roles.json`). Metadado de auditoria. |
+| `scenario_id` | 🟩 Cenário | texto | `thermal-event-v1`, `thermal-event-v2` ou `thermal-event-v3` | Identificador do cenário definido em `cenarios/`. |
+| `label` | 🟩 Cenário | texto | `normal`, `pre_disaster`, `disaster`, `post_disaster` | Fase global no instante de envio da consulta, segundo a tabela de fases da execução (`phases.csv`). |
+| `elapsed_s` | 🟩 Calculada | decimal | s | `(sent_time - t0_ns) / 10⁹`: tempo relativo de envio desde a origem gravada imediatamente antes do `ev-man`. |
+| `sent_time` | 🟦 Simulador | inteiro de 64 bits | nanossegundos Unix | Instante de envio no relógio civil. Preserva a precisão que a representação ISO de `timestamp` não conserva. |
+| `receipt_time` | 🟦 Simulador | inteiro de 64 bits, aceita ausentes | nanossegundos Unix | Instante de recebimento de uma resposta válida, gravado pelo gateway. Vazio quando não houve resposta válida (o gateway grava `-1`). |
+| `message_id` | 🟦 Simulador | inteiro | a partir de 1 | Número sequencial da tentativa no gateway, por sensor. Conta inclusive tentativas anteriores a `t0` e permite verificar se alguma tentativa deixou de ser gravada. |
+| `in_transition` | 🟩 Cenário | inteiro | 0 ou 1 | Marca a transição da fase global, com a duração definida na tabela de fases (na v1: pré-desastre até 480 s, desastre até 630 s e pós-desastre até 1020 s). Os controles recebem a mesma marca temporal. |
+| `crossed_phase` | 🟩 Calculada | inteiro | 0 ou 1 | 1 quando uma resposta com medições foi validada em outra fase ou depois do fim da última fase (1200 s na v1). Fica fora do treino e do teste, mas entra nas janelas das consultas seguintes (seção 6.2). |
+
+### 8.5 Valores ausentes e zeros
+
+Quando `available = 0`, `temperature`, `pressure`, `battery` e `latency_ms` ficam vazios. Os zeros que o gateway grava nessas tentativas são descartados (seção 8.3). Não se reaproveitam valores ou horários de respostas antigas. As informações de identidade, localização configurada, rótulo e resultado da tentativa permanecem disponíveis.
+
+`battery = 0` só pode aparecer como medição quando uma resposta válida informar esse valor. Uma resposta `5.03` não permite inventar uma leitura de bateria: o campo fica vazio. O esgotamento é confirmado separadamente pelas respostas `5.03` registradas em `gw-001.log`/`gw-002.log` e pela verificação `energy_failure_is_permanent` de `execucao.json`.
+
+A falta de resposta é ausência por timeout ou erro, não uma latência. A taxa de falhas é calculada sobre as tentativas registradas, e não sobre uma grade de consultas a cada 5 s.
+
+Não há preenchimento de lacunas, interpolação ou imputação no dataset. Também não foram criadas linhas para intervalos em que nenhuma tentativa ocorreu. O intervalo solicitado é de 5 s, mas a consulta seguinte espera a tentativa anterior terminar. Timeouts de 15 s reduzem a quantidade de consultas durante degradação.
+
+### 8.6 Importação para análise
+
+Para trabalhar em Python, mantendo os tempos em nanossegundos como inteiros e as ausências como ausências:
+
+```python
+import pandas as pd
+
+dados = pd.read_csv(
+    "dataset/v3/dataset.csv",
+    dtype={"sent_time": "Int64", "receipt_time": "Int64"},
+)
+dados["timestamp"] = pd.to_datetime(dados["timestamp"], utc=True)
+```
+
+Os inteiros em nanossegundos excedem a precisão numérica do Excel. Se o CSV for aberto em uma planilha, importar essas duas colunas como texto para preservar os dígitos. O arquivo original mantém os inteiros exatos.
+
+As colunas que podem ser entrada de um modelo estão na seção 6.5. `drop_window_n` informa o suporte de `drop_rate` e pode ser usado no tratamento das janelas iniciais.
+
+### 8.7 Valores configurados e observados
+
+O projeto configura, o simulador sorteia. A tabela compara os dois na versão 3, para os sensores afetados, depois que a fase se instalou e sem contar as falhas de energia e de rede. Os observados batem com os configurados.
+
+| Medida | | Normal | Pré-desastre | Desastre | Pós-desastre |
+|:--|:--|--:|--:|--:|--:|
+| Temperatura média (°C) | 🟩 Configurada, com `i = 1` | 26 | 33 | 43 | 32 |
+| | 🟦 Observada | 26,0 | 32,9 | 42,5 | 31,7 |
+| Consultas sem resposta | 🟩 Configurada, com `i = 1` | 1% | 8% | 35% | 10% |
+| | 🟦 Observada | 1,0% | 7,6% | 34,4% | 9,9% |
+| Atraso da resposta (s) | 🟩 Faixa configurada, com `i = 1` | 0,02 a 0,5 | 0,1 a 1,5 | 0,8 a 4 | 0,15 a 1,4 |
+| | 🟦 Mediana observada | 0,08 | 0,39 | 1,38 | 0,44 |
+
+A perda do dataset inteiro no desastre (20%) é menor que a da tabela porque inclui os sensores não afetados.
 
 ## Anexo: execuções da versão 3
 
