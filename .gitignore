@@ -1,0 +1,33 @@
+# Ambientes virtuais e credenciais
+.venv/
+.env
+
+# Simulador: cópia local de github.com/paulo-coelho/iot-sim, com repositório Git próprio
+iot-sim-main/
+
+# Python e Jupyter
+*.pyc
+__pycache__/
+.ipynb_checkpoints/
+
+# Configurações locais de IDEs
+.vscode/
+
+# Rascunhos pessoais
+ideias.md
+mapa_refatoracao.md
+orientações.md
+
+# Dados para citação, ainda não publicados
+CITATION.cff
+
+# Instruções locais do Claude Code
+CLAUDE.md
+
+# Dados: só o dataset da versão atual é versionado; o restante é gerado pelo reproduzir.py
+dataset/v1/
+dataset/v2/
+dataset/*/coleta/
+
+# Treinos já feitos dos notebooks 04 a 06, para retomar uma execução interrompida
+modelos/.previsoes/
