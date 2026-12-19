@@ -32,6 +32,8 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [6.2 Exemplos de fronteira](#62-exemplos-de-fronteira)
   - [6.3 Fase global, dispositivo e disponibilidade](#63-fase-global-dispositivo-e-disponibilidade)
   - [6.4 Confirmação do roteiro](#64-confirmação-do-roteiro)
+  - [6.5 Atributos e prevenção de vazamento](#65-atributos-e-prevenção-de-vazamento)
+  - [6.6 Detecção, e não antecipação](#66-detecção-e-não-antecipação)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -516,6 +518,42 @@ Casos particulares:
 - **Execução sem desastre (v2 e v3).** Todas as consultas são `normal`, inclusive durante as perturbações benignas.
 - **Começo fora do normal (v3).** Os sensores afetados são ligados já no estado da primeira fase, sem evento de entrada. O rótulo vale desde `t = 0`, e a primeira fase não tem transição.
 - **Volta ao normal sem desastre (v3).** O rótulo volta a ser `normal` quando o sensor começa a voltar aos valores originais. Essa volta faz parte do evento do pré-desastre, do tipo `transient`; por isso, o `event_name` continua `Pre-disaster` até ela terminar. As leituras só voltam à faixa original ao fim da transição, marcada em `in_transition`.
+
+### 6.5 Atributos e prevenção de vazamento
+
+Os modelos recebem só o que um gateway real teria no momento da decisão. Os conjuntos comparados são:
+
+| Conjunto | Colunas |
+|:--|:--|
+| Sensores | `temperature`, `pressure` |
+| Rede | `latency_ms`, `available`, `drop_rate` |
+| Bateria | `battery_rate_pp_min`; nos notebooks 01 a 03, também `battery` |
+| Janelas | Resumos das colunas acima, por sensor e por gateway (`modelos/janelas.py`) |
+
+A taxa de descarga (`battery_rate_pp_min`) é preferível ao nível da bateria: mede o consumo recente, que depende da fase, sem depender da carga inicial.
+
+Ficam de fora:
+
+| O quê | Por quê |
+|:--|:--|
+| `label`, `event_name`, `event_type`, `in_transition`, `crossed_phase` e a composição da execução | Revelam o roteiro |
+| `elapsed_s`, `timestamp`, `sent_time`, `receipt_time` e `message_id` | Indicam a posição no roteiro |
+| `run_id`, `scenario_id`, `device_id` e `gateway_id` | Identificam a origem da linha |
+| `device_role`, `latitude` e `longitude` | Os sensores afetados são escolhidos pela posição |
+| `drop_percentage` e as taxas de descarga dos JSONs | São parâmetros da simulação, e não medições |
+
+A função `prever_rodadas`, em `modelos/comum.py`, que faz os treinos e as previsões dos notebooks 04 a 06 e do `avaliar_dataset.py`, para se receber uma coluna que não seja observável (`conferir_atributos`).
+
+Treino e teste são separados por execuções inteiras; a divisão aleatória de linhas aparece nos notebooks 02 e 03 só para comparação. A imputação e a padronização são ajustadas só no treino. A v1 tem uma única execução e, por isso, é avaliada entre gateways; ela serviu para verificar a geração dos dados, e não a generalização.
+
+### 6.6 Detecção, e não antecipação
+
+Os modelos reconhecem a fase atual. Antecipar um desastre é outra tarefa, que este trabalho não avalia. O dataset permite estudá-la com outro alvo, e há duas formas diferentes de defini-lo, com um horizonte de 60 s:
+
+- **estado futuro:** 1 quando `label(t + 60)` é `disaster`. Inclui consultas feitas já durante o desastre;
+- **início do desastre:** 1 quando o desastre começa em `(t, t + 60]`, só com consultas anteriores a ele.
+
+Só a segunda mede um alerta antecipado. Nas duas, as janelas continuam limitadas ao que é conhecido até `t`, e as consultas cujo alvo fica depois do fim da execução são retiradas.
 
 ## Anexo: execuções da versão 3
 
