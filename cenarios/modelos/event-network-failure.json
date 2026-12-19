@@ -1,0 +1,9 @@
+{
+  "event_name": "Network failure",
+  "event_type": "transient",
+  "delay_profiles": [],
+  "drop_percentage": 100.0,
+  "transition_duration_s": 0,
+  "transient_event_duration_s": 60,
+  "transient_event_return_s": 0
+}
