@@ -34,6 +34,10 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [6.4 Confirmação do roteiro](#64-confirmação-do-roteiro)
   - [6.5 Atributos e prevenção de vazamento](#65-atributos-e-prevenção-de-vazamento)
   - [6.6 Detecção, e não antecipação](#66-detecção-e-não-antecipação)
+- [7. Coleta e organização](#7-coleta-e-organização)
+  - [7.1 Coleta](#71-coleta)
+  - [7.2 Mapa ao vivo do simulador](#72-mapa-ao-vivo-do-simulador)
+  - [7.3 Restrições do simulador](#73-restrições-do-simulador)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -554,6 +558,50 @@ Os modelos reconhecem a fase atual. Antecipar um desastre é outra tarefa, que e
 - **início do desastre:** 1 quando o desastre começa em `(t, t + 60]`, só com consultas anteriores a ele.
 
 Só a segunda mede um alerta antecipado. Nas duas, as janelas continuam limitadas ao que é conhecido até `t`, e as consultas cujo alvo fica depois do fim da execução são retiradas.
+
+## 7. Coleta e organização
+
+### 7.1 Coleta
+
+Para cada execução, `coletar_dados.py` abre os mesmos comandos do manual do simulador, cada um no lugar de um terminal: sensores em lote (`iot-sim-batch`), um `iot-gw` por gateway e o `ev-man`. Ele espera o aquecimento (60 s na v1 e na v2, 120 s na v3 e na v3_ineditas), registra t0 e envia Ctrl+C a cada programa 20 s depois do fim da última fase. Cada execução usa portas próprias, então várias rodam ao mesmo tempo. As já coletadas são puladas, o que permite retomar uma coleta interrompida. Se a configuração de uma execução mudou depois da coleta, o script para e avisa, porque as fases seriam rotuladas errado.
+
+No fim de cada versão, a etapa `coleta` confere todas as execuções (seção 7.4). As que falharam ou foram reprovadas são coletadas mais uma vez, com a mesma configuração. As reprovadas não são apagadas: ficam em `coleta/reprovadas/`, fora do dataset. A conferência só verifica se a coleta seguiu o roteiro; nenhum resultado de modelo participa dela.
+
+O intervalo entre consultas e o aquecimento vêm do `summary.json` das configurações (`request_interval_ms` e `warmup_s`). Cada execução da v3 leva de 7 a 21 minutos.
+
+Cada pasta de coleta (`dataset/v*/coleta/run-XX/`) contém:
+
+| Arquivo | Gerado por | Conteúdo |
+|:--|:--|:--|
+| `logs/gw-*.csv` | `iot-gw` (um por gateway) | Cada consulta: tempos de envio e recebimento, medições e código de erro. |
+| `configuracao_sha256.txt` | `coletar_dados.py` | Resumo da configuração usada, para reconhecer uma coleta feita com outro cenário. |
+| `t0_ns.txt` | `coletar_dados.py` | Instante Unix, em nanossegundos, imediatamente antes de iniciar o `ev-man`: a origem da rotulagem. |
+| `evman.log` | `ev-man` | Resposta a cada evento enviado (`2.01 Created`). |
+| `batch.log` | `iot-sim-batch` | Horário em que cada sensor recebeu um evento e esgotamentos de bateria. |
+| `gw-001.log`, `gw-002.log` | `iot-gw` | Tipo de cada falha (timeout ou `5.03`), sem horário. |
+
+### 7.2 Mapa ao vivo do simulador
+
+O simulador tem uma página que mostra os sensores e as leituras ao vivo: `iot-sim-main/web/index.html`. Os gateways publicam em `/gw/run-XX-001/` e `/gw/run-XX-002/`, que o tópico padrão da página (`/gw/+/`) já recebe. Para usá-la, o Mosquitto precisa aceitar WebSocket na porta 9001, com estas linhas na configuração dele:
+
+```text
+listener 1883 127.0.0.1
+listener 9001 127.0.0.1
+protocol websockets
+allow_anonymous true
+```
+
+### 7.3 Restrições do simulador
+
+Pontos que exigem atenção ao executar e organizar os dados:
+
+1. **Unidades:** `delay_profiles.min/max` estão em segundos; `time_ms` e o intervalo do gateway, em milissegundos. `drop_percentage` usa a escala 0–100. A descarga em repouso é em p.p. por minuto; o custo de transmissão, em p.p. por operação processada.
+2. **Perda e consulta:** o descarte simulado espera 20 s, e o gateway tem timeout de 15 s. Retransmissões CoAP e timeouts fazem a taxa de consultas malsucedidas diferir da probabilidade de descarte configurada.
+3. **Frequência efetiva:** os 5000 ms são um intervalo solicitado. O gateway espera a resposta ou o timeout de cada dispositivo antes de seguir; não há garantia de uma linha por nó a cada 5 s durante a degradação.
+4. **CSV e ausências:** o gateway usa `;` como delimitador. Após uma resposta prévia, erros são gravados com `error > 0`, `receipt_time = -1` e sensores e bateria em zero; esses zeros não são medições. Antes da primeira resposta bem-sucedida, uma tentativa com erro não gera linha, mas o `message_id` sequencial permite detectar essa perda. O CSV não distingue timeout de `5.03`; essa distinção aparece apenas na saída do gateway.
+5. **Origem temporal:** o `ev-man` não grava um `t0_ns`. A coleta o registra imediatamente antes de iniciar o coordenador e guarda a saída do `ev-man` com a aceitação dos POSTs.
+6. **Dois gateways:** os CSVs usam o horário com resolução de segundos no nome. Os gateways devem ser iniciados com pelo menos 2 s de separação para não escreverem no mesmo arquivo.
+7. **Carga e sementes:** não há campo de semente aleatória nem de recarga nos JSONs. Usar os mesmos JSONs não torna leituras e perdas idênticas entre execuções.
 
 ## Anexo: execuções da versão 3
 
