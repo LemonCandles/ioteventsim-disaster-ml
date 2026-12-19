@@ -13,6 +13,10 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
   - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
   - [2.6 Arquivos dos cenários](#26-arquivos-dos-cenários)
+- [5. Versão 1: uma execução fixa](#5-versão-1-uma-execução-fixa)
+  - [5.1 Topologia e papéis](#51-topologia-e-papéis)
+  - [5.2 Parâmetros](#52-parâmetros)
+  - [5.3 Cronograma](#53-cronograma)
 
 ## 1. Visão geral
 
@@ -200,3 +204,88 @@ O `summary.json`, ao lado das execuções, guarda o que foi sorteado em cada uma
 Os arquivos de `modelos/` também funcionam sem os geradores. Com um sensor ligado, o comando do simulador aplica um evento na hora: `iot-client coap://127.0.0.1:5001/device/data cenarios/modelos/event-disaster.json`.
 
 Os JSONs são validados pelos carregadores do simulador (`load_configs` e `load_schedule`) e pelos nomes dos campos de `DeviceConfig` e `EventConfig`, porque o simulador ignora em silêncio um campo com nome errado. Também são conferidos: portas e UUIDs únicos, pesos dos perfis de atraso que somam 100, listas dos gateways iguais aos sensores definidos, controles sem eventos de desastre, sensores com falha energética sem eventos posteriores, cada falha só no sensor com o papel dela e eventos transitórios que terminam antes do evento seguinte no mesmo sensor.
+
+## 5. Versão 1: uma execução fixa
+
+Uma única execução percorre as quatro fases, com 300 s cada. A configuração foi escrita à mão e está em `cenarios/v1/configuracoes/run-01/`.
+
+### 5.1 Topologia e papéis
+
+São usados 10 dispositivos, organizados em dois grupos de cinco, com um gateway por grupo. Os dispositivos são servidores CoAP; os gateways consultam suas URIs e publicam no broker MQTT. Essa montagem fornece uma instância local de borda, agregação e publicação, sem modelagem adicional de atrasos ou recursos de uma nuvem remota.
+
+| Elemento | Configuração |
+|:--|:--|
+| Host de execução | 127.0.0.1 |
+| Gateway 1 | `gw-001`, dispositivos nas portas UDP 7101–7105 |
+| Gateway 2 | `gw-002`, dispositivos nas portas UDP 7201–7205 |
+| Recurso CoAP | `/device/data` |
+| Intervalo solicitado de consulta | 5000 ms por dispositivo |
+| Broker | `localhost:1883` |
+| Tópicos MQTT | `/gw/run-01-001/` e `/gw/run-01-002/` |
+| Duração | 1200 s, com 300 s por fase |
+| Carga inicial | 94–100%, fixa por dispositivo |
+| Localização | Dois agrupamentos ilustrativos próximos da coordenada de Uberlândia usada no manual |
+
+As coordenadas são fixas e não controlam a propagação dos eventos; a seleção dos dispositivos afetados é explícita no agendamento. Os UUIDs são distintos, o que permite relacionar configurações e registros. Cada arquivo em `devices/` informa o UUID, a porta, as coordenadas e os parâmetros iniciais do sensor.
+
+Cada grupo contém os seguintes papéis. O nome do sensor é `device-GG-NNNN`, com o grupo e o número; `*-0001` indica o primeiro sensor de cada grupo:
+
+| Dispositivo | Papel | Durante o desastre | Pós-desastre |
+|:--|:--|:--|:--|
+| `*-0001` | Falha energética permanente | Recebe consumo acelerado; esgota a bateria | Continua indisponível |
+| `*-0002` | Falha de rede transitória | Perda configurada em 100% por 60 s | Retoma a comunicação e recebe a recuperação |
+| `*-0003` e `*-0004` | Degradação | Temperatura, rede e consumo degradados | Recuperação parcial |
+| `*-0005` | Controle | Mantém os parâmetros normais | Mantém os parâmetros normais |
+
+Assim, oito nós acompanham o incidente e dois são controles. A presença de controles evita que toda observação de uma fase global tenha obrigatoriamente valores críticos. Os mesmos papéis nos dois grupos simplificam a verificação; não constituem diversidade suficiente para avaliar generalização entre tipos de desastre.
+
+### 5.2 Parâmetros
+
+As tabelas descrevem os alvos dos nós afetados. Durante as transições, os valores são interpolados a partir do estado vigente, conforme a implementação. Os nós de controle mantêm o alvo normal em todo o ciclo, e as falhas especiais sobrescrevem somente os parâmetros informados em seus eventos.
+
+| Cenário | Temperatura (°C) | Atraso (ms) | Descarte (%) | Bateria | Nós operacionais |
+|:--|:--|:--|--:|:--|:--|
+| `normal` | 20–32 | 20–500 | 1 | Inicial: 94–100% | 10 |
+| `pre_disaster` | 26–40 | 100–1500 | 8 | Carga em redução | 10 |
+| `disaster` | 34–52 | 800–4000 | 35 | Dois nós atingem 0% | 8; 6 na interrupção |
+| `post_disaster` | 25–39 | 150–1400 | 10 | Residual; dois em 0% | 8 |
+
+O atraso e o descarte são valores configurados. "Nós operacionais" descreve condições de energia e conectividade programadas, não uma garantia de resposta a todas as consultas. Os números do desastre valem após a aplicação das falhas: oito nós após o esgotamento e seis durante a interrupção transitória da rede. As faixas de temperatura se sobrepõem — 26–32 °C entre normal e pré-desastre, 34–40 °C entre pré-desastre e desastre, e grande sobreposição entre pré e pós-desastre. Uma temperatura isolada não define todas as classes.
+
+| Alvo | Descarga em repouso (p.p./min) | Custo por GET ou POST (p.p.) | Transição (s) |
+|:--|--:|--:|--:|
+| Normal | 0,02 | 0,01 | 0 |
+| Pré-desastre | 0,20 | 0,06 | 180 |
+| Desastre | 8,00 | 0,20 | 30 |
+| Pós-desastre | 0,50 | 0,04 | 120 |
+
+P.p. significa pontos percentuais da carga. A carga inicial é configurada apenas no `DeviceConfig`; os eventos modificam as taxas de consumo, mas não definem `battery_charge`.
+
+| Alvo | Perfil 1: peso; intervalo (s) | Perfil 2: peso; intervalo (s) | Média teórica do atraso (ms) |
+|:--|:--|:--|--:|
+| Normal | 90%; 0,02–0,12 | 10%; 0,12–0,50 | 94,0 |
+| Pré-desastre | 80%; 0,10–0,60 | 20%; 0,60–1,50 | 490,0 |
+| Desastre | 75%; 0,80–1,80 | 25%; 2,00–4,00 | 1725,0 |
+| Pós-desastre | 70%; 0,15–0,60 | 30%; 0,60–1,40 | 562,5 |
+
+Em cada resposta, o simulador escolhe um perfil pelos pesos e sorteia um atraso uniforme dentro dele. A média é calculada por soma(peso / 100 × (min + max) / 2) e descreve apenas o atraso artificial configurado, não uma latência medida.
+
+### 5.3 Cronograma
+
+O tempo t = 0 é o início do coordenador de eventos (`ev-man`), depois que dispositivos e gateways estão prontos. Os `time_ms` do agendamento são relativos a esse instante. Os intervalos são fechados no início e abertos no fim.
+
+| Intervalo (s) | Fase global | Ação principal |
+|:--|:--|:--|
+| [0, 300) | `normal` | Referência sem eventos |
+| [300, 480) | `pre_disaster` | Transição de entrada em 8 nós |
+| [480, 600) | `pre_disaster` | Permanência no alvo |
+| [600, 630) | `disaster` | Transição crítica em 8 nós |
+| [630, 690) | `disaster` | Degradação estabelecida |
+| [690, 750) | `disaster` | Falha transitória de rede e início do esgotamento |
+| [750, 900) | `disaster` | Rede de `*-0002` retorna ao perfil crítico; `*-0001` sem energia |
+| [900, 1020) | `post_disaster` | Recuperação gradual em 6 nós |
+| [1020, 1200) | `post_disaster` | Recuperação parcial estabelecida |
+
+O agendamento completo (`schedule.json`) contém 26 POSTs: 8 de pré-desastre, 8 de desastre, 4 de falhas especiais e 6 de recuperação. Os instantes são planejados; o recebimento CoAP e o temporizador energético introduzem pequenas diferenças. Uma execução só é considerada consistente depois de confirmar a aceitação dos eventos e observar os comportamentos previstos. O coordenador termina após enviar os eventos de 900 s, mas a coleta deve continuar até 1200 s.
+
+As duas falhas ocorrem aos 690 s, com transição zero: `*-0001` recebe descarga em repouso de 120 p.p./min e se esgota em até cerca de 60 s, e `*-0002` perde 100% das consultas por 60 s e volta ao perfil de desastre. Na recuperação, a descarga desacelera, sem recompor a carga perdida, e os dois sensores esgotados não recebem evento. Na transição, os perfis de atraso mudam de uma vez, na metade (aos 390 s no pré-desastre).
