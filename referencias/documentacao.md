@@ -6,6 +6,12 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [1.1 Quem faz cada etapa](#11-quem-faz-cada-etapa)
   - [1.2 As três versões](#12-as-três-versões)
   - [1.3 O que dá para reproduzir](#13-o-que-dá-para-reproduzir)
+- [2. Cenários](#2-cenários)
+  - [2.1 Fenômeno e limites da representação](#21-fenômeno-e-limites-da-representação)
+  - [2.2 As quatro fases e o sorteio das leituras](#22-as-quatro-fases-e-o-sorteio-das-leituras)
+  - [2.3 Valores de cada fase](#23-valores-de-cada-fase)
+  - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
+  - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
 
 ## 1. Visão geral
 
@@ -50,3 +56,119 @@ A versão atual é a **v3**, acompanhada da `v3_ineditas`: 40 execuções do mes
 | CSV a partir da coleta bruta | Sim | Dos mesmos registros (`dataset/*/coleta/`, que não são versionados), o script gera o mesmo arquivo; os hashes estão em `dataset/*/execucao.json` |
 | Resultados dos notebooks | Sim | As sementes são fixas, e o Random Forest prevê com um núcleo: com vários, a ordem das somas muda e pode inverter um empate |
 | Leituras de uma nova coleta | Não | O simulador sorteia leituras, perdas e atrasos sem semente fixa: as faixas são as mesmas, os valores não |
+
+## 2. Cenários
+
+### 2.1 Fenômeno e limites da representação
+
+O cenário é um **evento térmico sintético com degradação da infraestrutura IoT**. Ele representa, de forma simplificada, o aquecimento do ambiente monitorado durante um incidente semelhante a um incêndio: as faixas de temperatura aumentam, a comunicação se degrada, o consumo energético cresce e parte dos dispositivos deixa de responder. Após o período crítico, há recuperação da comunicação e redução do aquecimento, com perdas permanentes de disponibilidade em alguns nós.
+
+A escolha aproveita os componentes já implementados no simulador — temperatura, pressão, rede e bateria — e começa por um cenário simples e documentado. Os valores são hipóteses de configuração, **sem calibração física** ou validação meteorológica. Não representam limiares oficiais de incêndio nem critérios de alerta da Defesa Civil. O simulador não modela combustão, propagação do fogo, chuva, vento, umidade, fumaça ou danos estruturais.
+
+A pressão permanece entre 1000 e 1020 em todas as fases (os eventos não a alteram), como variável auxiliar sem relação programada com o incidente. A anotação em hPa segue a convenção dos exemplos; o simulador trabalha com números sem validar unidades. As temperaturas em °C também são uma convenção desta especificação.
+
+Sensor e infraestrutura são alterados pelo mesmo roteiro de eventos. Portanto, uma associação aprendida por um modelo refletirá inicialmente esse roteiro. Demonstrar utilidade em dados reais exigirá calibração e avaliação adicionais.
+
+### 2.2 As quatro fases e o sorteio das leituras
+
+| Fase | O que representa |
+|:--|:--|
+| `normal` | Referência de funcionamento: leituras e rede estáveis, com perdas isoladas |
+| `pre_disaster` | Degradação inicial: mais calor, mais consumo e rede mais lenta |
+| `disaster` | Período crítico: calor intenso, consumo acelerado, perdas e sensores que param |
+| `post_disaster` | Ambiente em recuperação, não restaurado: a carga perdida não volta, e os sensores esgotados continuam fora |
+
+As falhas não criam uma quinta classe: são manifestações do desastre. E um erro de rede isolado não transforma uma consulta em desastre.
+
+O simulador faz o sorteio, e o projeto define os limites dele:
+
+| Passo | 🟦 O que o simulador faz | 🟩 O que o projeto define |
+|:--|:--|:--|
+| 1. Bateria | Recusa a consulta se a carga chegou a zero | Carga inicial |
+| 2. Perda | Sorteia se a consulta fica sem resposta; o gateway espera até 15 s e registra a falha | Percentual de perda |
+| 3. Consumo | Desconta uma parcela da bateria por consulta atendida e outra a cada 60 s em repouso | As duas taxas de descarga |
+| 4. Atraso | Escolhe uma das duas faixas de atraso e sorteia um valor dentro dela | Faixas e chance de cada uma |
+| 5. Leituras | Sorteia temperatura e pressão, com a mesma chance para qualquer valor da faixa | Faixas de temperatura e pressão |
+
+Quando uma fase começa, o sensor afetado recebe um evento com os novos valores:
+
+| Parâmetro | Como muda durante a transição |
+|:--|:--|
+| Temperatura, perda e consumo | Aos poucos, em linha reta, até o valor da nova fase |
+| Atraso | De uma vez, na metade da transição |
+
+As leituras não têm memória: cada uma é sorteada de novo na faixa em vigor. Por isso, o aumento na transição é gradual na faixa, e não em cada leitura.
+
+### 2.3 Valores de cada fase
+
+Todos os valores desta seção foram definidos pelo projeto. Na v2 e na v3, eles estão em arquivos JSON: o sensor normal e os eventos em `cenarios/modelos/`, no formato do simulador, e os sorteios no `disaster-plan.json` de cada versão.
+
+**Estado normal.** Cada sensor recebe valores próprios, sorteados uma vez por execução (versões 2 e 3):
+
+| Parâmetro | Valor |
+|:--|:--|
+| Sensores por gateway | 4 a 6, com 2 gateways |
+| Posição | Até cerca de 550 m do centro de cada grupo: (−18,9186; −48,2772) e (−18,9246; −48,2732), em Uberlândia |
+| Carga inicial | 60% a 100% |
+| Temperatura | Mínimo de 19 a 21 °C e máximo de 31 a 33 °C |
+| Pressão | 1000 a 1020 hPa, em todas as fases |
+| Perda | 1% |
+| Atraso | 0,02 a 0,12 s em 90% das consultas; 0,12 a 0,50 s nas demais |
+| Descarga em repouso | 0,01 a 0,03 p.p. por minuto |
+| Descarga por consulta | 0,005 a 0,015 p.p. |
+
+**Fases do desastre.** Valores de um sensor afetado com intensidade `i`. A coluna entre parênteses mostra o resultado com `i = 1`.
+
+| Parâmetro | Pré-desastre (`i = 1`) | Desastre (`i = 1`) | Pós-desastre (`i = 1`) |
+|:--|:--|:--|:--|
+| Temperatura mínima (°C) | 22 + 4`i` (26) | 26 + 8`i` (34) | 20 + 5`i` (25) |
+| Temperatura máxima (°C) | 32 + 8`i` (40) | 36 + 16`i` (52) | 31 + 8`i` (39) |
+| Perda (%) | 8`i` (8) | 35`i`, no máximo 60 (35) | 10`i` (10) |
+| Descarga em repouso (p.p./min) | 0,2`i` (0,2) | 4`i` (4) | 0,5 |
+| Descarga por consulta (p.p.) | 0,06`i` (0,06) | 0,1`i` (0,1) | 0,04 |
+| Atraso mais comum (s, vezes `i`) | 0,10 a 0,60, em 80% | 0,80 a 1,80, em 75% | 0,15 a 0,60, em 70% |
+| Atraso menos comum (s, vezes `i`) | 0,60 a 1,50, em 20% | 2,00 a 4,00, em 25% | 0,60 a 1,40, em 30% |
+
+A intensidade de cada execução fica entre 0,7 e 1,3, e cada sensor afetado a multiplica por um valor entre 0,85 e 1,15. Na versão 1, todos os sensores afetados usam `i = 1`, e a descarga no desastre é o dobro (8 p.p./min em repouso e 0,2 p.p. por consulta). Ela foi reduzida na v2 porque, com cargas iniciais a partir de 60%, os sensores se esgotariam sem planejamento. O quanto cada valor varia com a intensidade está em `intensity.effect`, no `disaster-plan.json`.
+
+**Tempo.**
+
+| Parâmetro | Valor |
+|:--|:--|
+| Duração de cada fase | Normal, desastre e pós: 240 a 360 s. Pré: 210 a 330 s. Execuções só normais da versão 3: 600 a 900 s |
+| Tempo até a fase se instalar | Varia por fase e por execução; ver a seção 3.2 |
+| Intervalo entre consultas | 5 s por sensor, mais longo quando há falha |
+
+### 2.4 Sensores afetados e falhas
+
+Em cada execução, um epicentro é sorteado entre os dois grupos (±0,006° em torno do ponto médio). Em cada gateway, de 2 até *n* − 1 sensores mais próximos do epicentro são afetados, e os demais são controles — sempre há ao menos um controle por grupo. Entre os afetados de cada gateway, um sofre falha energética com probabilidade 0,5 e outro sofre falha de rede com probabilidade 0,6; os restantes passam por degradação. Toda execução com desastre tem pelo menos uma falha. O papel de cada sensor fica em `roles.json`, usado apenas na auditoria (coluna `device_role` do dataset).
+
+| Situação | Como é configurada | Papel ou evento |
+|:--|:--|:--|
+| Sensor não afetado | Continua com os valores normais | `control` |
+| Sensor afetado | Recebe os valores de cada fase | `degradation` |
+| Falha energética | Descarga de 120 p.p./min durante o desastre: a bateria acaba em até 60 s e o sensor não volta | `energy_failure` |
+| Falha de rede | Perda de 100% por 40 a 90 s durante o desastre | `network_failure` |
+| Congestionamento sem desastre | Perda de 30% a 60% e atraso de 0,3 a 2,5 s, por 40 a 80 s, na fase normal | `Benign congestion` |
+| Aquecimento sem desastre | Temperatura mínima de 29 a 33 °C e máxima 8 a 12 °C acima, por 40 a 80 s, na fase normal | `Benign heating` |
+
+**Falha energética.** O simulador desconta o consumo em repouso a cada 60 s desde o início do servidor, então a bateria não zera necessariamente no instante do evento. Depois do esgotamento, o sensor recusa GET e POST com `5.03 Service Unavailable`. A falha é permanente dentro da execução; reiniciar o processo inicia uma nova execução com a carga inicial do JSON.
+
+**Falha de rede.** O descarte se aplica ao GET, e o sensor continua recebendo eventos. No fim, ele volta aos parâmetros do evento anterior, sem recuperar a carga consumida. Nos eventos de falha, `delay_profiles: []` preserva o perfil de atraso atual; não elimina o atraso.
+
+**Perturbações benignas.** São os dois últimos casos da tabela. Existem para que uma falha de rede isolada ou uma leitura quente isolada não sejam, por si sós, sinal de desastre: o congestionamento não muda a temperatura, o aquecimento não muda a rede, e o rótulo continua `normal`.
+
+| Execução | Congestionamentos | Aquecimentos |
+|:--|:--|:--|
+| Com outras fases além da normal | 1 ou 2, com probabilidade 0,7 | 1, com probabilidade 0,6 |
+| Só normal | 2 ou 3 | 1 ou 2 |
+
+### 2.5 De onde saíram esses valores
+
+| Valor | Origem |
+|:--|:--|
+| Faixas de cada fase | 🟩 Escolhidas no projeto para representar um evento semelhante a um incêndio. **Não foram calibradas com medições de um desastre real** |
+| Pressão de 1000 a 1020 hPa | 🟦 Faixa padrão do simulador |
+| Região de Uberlândia | 🟦 Coordenada usada no manual do simulador |
+| Variações entre execuções | 🟩 Sorteadas pelos geradores de `cenarios/`, com semente fixa: 20261015 na versão 2 e 20261214 na versão 3 |
+| Evolução das fases e faixas de intensidade | 🟩 Na versão 3, seguem uma tabela planejada para equilibrar os casos |
