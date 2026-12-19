@@ -38,6 +38,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [7.1 Coleta](#71-coleta)
   - [7.2 Mapa ao vivo do simulador](#72-mapa-ao-vivo-do-simulador)
   - [7.3 Restrições do simulador](#73-restrições-do-simulador)
+  - [7.4 Organização e conferência](#74-organização-e-conferência)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -602,6 +603,44 @@ Pontos que exigem atenção ao executar e organizar os dados:
 5. **Origem temporal:** o `ev-man` não grava um `t0_ns`. A coleta o registra imediatamente antes de iniciar o coordenador e guarda a saída do `ev-man` com a aceitação dos POSTs.
 6. **Dois gateways:** os CSVs usam o horário com resolução de segundos no nome. Os gateways devem ser iniciados com pelo menos 2 s de separação para não escreverem no mesmo arquivo.
 7. **Carga e sementes:** não há campo de semente aleatória nem de recarga nos JSONs. Usar os mesmos JSONs não torna leituras e perdas idênticas entre execuções.
+
+### 7.4 Organização e conferência
+
+O `dataset/organizar_dados.py` usa apenas a biblioteca padrão do Python. Para cada execução:
+
+1. **Une os CSVs dos gateways** e identifica sensor, gateway e papel pelas configurações da execução.
+2. **Trata as limitações do CSV do gateway.** Em uma falha, o gateway grava temperatura, pressão e bateria iguais a zero e repete o horário da última resposta; esses valores viram ausências. A latência é `receipt_time - sent_time`, apenas para respostas válidas.
+3. **Atribui o rótulo** pelo tempo de envio relativo a `t0` e pela tabela de fases da execução (seção 6). Marca `in_transition` e `crossed_phase` e separa as consultas anteriores a `t0` e posteriores à última fase.
+4. **Calcula atributos de janela observáveis:**
+   - `drop_rate`: fração de falhas nas últimas 12 tentativas do sensor;
+   - `battery_rate_pp_min`: descarga desde a leitura válida feita pelo menos 60 s antes.
+5. **Confere a execução** e grava o resultado no `execucao.json`, com a origem do tempo, os eventos confirmados, as contagens e os hashes dos arquivos usados.
+
+Uma execução só é aceita com `status = completed`, quando todas as conferências de `checks` são verdadeiras:
+
+| Nome em `checks` | O que confere | Causa provável de uma falha |
+|:--|:--|:--|
+| `events_accepted_2_01` | Cada evento foi enviado uma vez e aceito com `2.01 Created` | Sensor desligado ou sem bateria na hora do evento; ver `evman.log` |
+| `events_logged_by_devices` | Os sensores registraram todos os eventos enviados | A mesma; ver `batch.log` |
+| `events_received_within_1s` | Cada evento foi recebido a menos de 1 s da hora marcada | Computador sobrecarregado |
+| `collection_covers_full_cycle` | Há consultas nos primeiros 5 s e depois do fim da última fase | Coleta interrompida ou computador suspenso |
+| `expected_classes` | As fases do `phases.csv` aparecem no dataset, e só elas | A mesma |
+| `all_devices` | Todos os sensores têm consultas gravadas | Um sensor não ligou ou nunca respondeu; ver `batch.log` |
+| `no_attempt_lost_in_cycle` | O gateway não deixou de gravar nenhuma tentativa dentro do roteiro (explicado abaixo) | Timeouts seguidos no aquecimento |
+| `energy_failure_is_permanent` | O sensor sem energia para de responder em até 70 s e não volta | O evento de falha não fez efeito |
+| `network_failure_is_transient` | O sensor não responde durante a falha de rede e volta depois | Desastre curto demais para a volta, em um cenário próprio |
+| `controls_stay_normal` | Os controles ficam na faixa normal de temperatura, fora dos aquecimentos benignos, e respondem a pelo menos 85% das consultas | Perdas altas no estado normal, em um cenário próprio |
+| `readable_records` | Só aparece quando os registros estão incompletos ou corrompidos; o motivo fica em `check_details.error` | Disco cheio ou coleta encerrada à força |
+
+Uma falha reprova só aquela execução. A etapa `coleta` a separa e a refaz uma vez, sem intervenção. Se ela for reprovada de novo pelo mesmo motivo, veja os registros em `coleta/reprovadas/`. Se a causa for o computador, feche outros programas antes de repetir o comando; na etapa `dataset`, `--batch-size` reduz as execuções simultâneas.
+
+Uma observação sobre os registros:
+
+- **Tentativas iniciais não gravadas.** O `iot-gw` só começa a gravar um sensor no CSV depois da primeira resposta válida; uma falha anterior não gera linha. Como o estado normal tem 1% de perda, cada sensor tem 1% de chance de perder a primeira consulta — com 83 sensores na v2, cerca de um caso por coleta.
+  - *Como é detectado.* O gateway numera todas as tentativas (`message_id`), inclusive as não gravadas, e imprime cada falha, na ordem, em `gw-001.log`/`gw-002.log`. Se a primeira linha de um sensor tem `message_id` m, o script confere na saída do gateway que as m − 1 falhas anteriores foram timeouts. Cada timeout ocupa 15 s, então a última tentativa perdida foi enviada pelo menos 15 s antes da primeira linha gravada. A verificação só aprova a execução se essas tentativas ficaram antes de `t0`.
+  - *O que aconteceu na v2.* Duas tentativas não foram gravadas: `device-01-0001` na execução 04 e `device-02-0004` na execução 08. As duas foram timeouts enviados 13,8 s e 9,2 s antes de `t0`, fora do ciclo; o dataset não perdeu nenhuma tentativa. Os detalhes estão em `check_details.initial_attempts_not_logged` de `v2/execucao.json`.
+  - *O que aconteceu na v3.* Quarenta e quatro tentativas de 37 sensores não foram gravadas, todas timeouts ocorridos mais de 100 s antes de `t0`. O dataset não perdeu nenhuma tentativa.
+  - *Como evitar.* A coleta da v2 esperou 17 s entre os gateways e o `ev-man`; a coleta atual espera pelo menos 60 s: para uma tentativa ser perdida dentro do ciclo, seriam necessários pelo menos quatro timeouts seguidos no mesmo sensor (chance da ordem de 1 em 100 milhões).
 
 ## Anexo: execuções da versão 3
 
