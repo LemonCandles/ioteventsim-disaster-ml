@@ -6,6 +6,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [1.1 Quem faz cada etapa](#11-quem-faz-cada-etapa)
   - [1.2 As três versões](#12-as-três-versões)
   - [1.3 O que dá para reproduzir](#13-o-que-dá-para-reproduzir)
+  - [1.4 Nomes, código e testes](#14-nomes-código-e-testes)
 - [2. Cenários](#2-cenários)
   - [2.1 Fenômeno e limites da representação](#21-fenômeno-e-limites-da-representação)
   - [2.2 As quatro fases e o sorteio das leituras](#22-as-quatro-fases-e-o-sorteio-das-leituras)
@@ -104,6 +105,22 @@ A versão atual é a **v3**, acompanhada da `v3_ineditas`: 40 execuções do mes
 | CSV a partir da coleta bruta | Sim | Dos mesmos registros (`dataset/*/coleta/`, que não são versionados), o script gera o mesmo arquivo; os hashes estão em `dataset/*/execucao.json` |
 | Resultados dos notebooks | Sim | As sementes são fixas, e o Random Forest prevê com um núcleo: com vários, a ordem das somas muda e pode inverter um empate |
 | Leituras de uma nova coleta | Não | O simulador sorteia leituras, perdas e atrasos sem semente fixa: as faixas são as mesmas, os valores não |
+
+### 1.4 Nomes, código e testes
+
+**Idioma.** Textos, comentários e nomes de pastas e arquivos do projeto ficam em português. Seguem o simulador, em inglês, os arquivos no formato dele (`cenarios/modelos/`, o `disaster-plan.json` e o conteúdo de cada `run-XX/`), as opções dos scripts e as chaves, as colunas e os valores dos cenários e do dataset. No código, os scripts que lidam com esses arquivos (`cenarios/`, `dataset/` e `reproduzir.py`) usam nomes em inglês, e os módulos e notebooks de `modelos/` e os testes, em português.
+
+**Execução.** Cada etapa é um comando do `reproduzir.py`, que chama os demais scripts. Para chamar um deles diretamente, use `python3 -m` na raiz do repositório, de onde partem os imports: por exemplo, `python3 -m dataset.organizar_dados v3`.
+
+**Testes.** `python3 reproduzir.py testes` confere o código em menos de um minuto, sem o simulador nem as coletas:
+
+| Arquivo em `testes/` | O que confere |
+|:--|:--|
+| `testar_cenarios.py` | A mesma semente produz as configurações versionadas da v2, da v3 e da v3_ineditas; os erros de escrita em um plano são explicados; os eventos combinam com o papel de cada sensor |
+| `testar_organizacao.py` | Rótulos nas fronteiras, ausências e cada conferência da seção 7.4, com uma coleta inventada e cópias dela com um defeito |
+| `testar_coleta.py` | Só as execuções reprovadas ou com falha são refeitas, uma única vez, e as reprovadas ficam guardadas |
+| `testar_modelos.py` | As janelas não usam informação futura; os atributos proibidos são recusados; intervalos, atrasos, alarmes e regra de limiares batem com contas feitas de outro modo |
+| `coleta_falsa.py` | Não é um teste: escreve os registros de uma coleta que cumpriu o roteiro, usados pelos outros |
 
 ## 2. Cenários
 
