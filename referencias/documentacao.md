@@ -13,6 +13,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [2.4 Sensores afetados e falhas](#24-sensores-afetados-e-falhas)
   - [2.5 De onde saíram esses valores](#25-de-onde-saíram-esses-valores)
   - [2.6 Arquivos dos cenários](#26-arquivos-dos-cenários)
+  - [2.7 Criar o seu próprio cenário](#27-criar-o-seu-próprio-cenário)
 - [3. Versão 3: composições diferentes](#3-versão-3-composições-diferentes)
   - [3.1 Composições](#31-composições)
   - [3.2 Intensidade e evolução das fases](#32-intensidade-e-evolução-das-fases)
@@ -57,6 +58,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [9.7 Composição dos estados (notebook 05)](#97-composição-dos-estados-notebook-05)
   - [9.8 Janelas temporais (notebook 06)](#98-janelas-temporais-notebook-06)
   - [9.9 Executar um notebook só](#99-executar-um-notebook-só)
+  - [9.10 Avaliar um dataset próprio](#910-avaliar-um-dataset-próprio)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -245,6 +247,61 @@ O `summary.json`, ao lado das execuções, guarda o que foi sorteado em cada uma
 Os arquivos de `modelos/` também funcionam sem os geradores. Com um sensor ligado, o comando do simulador aplica um evento na hora: `iot-client coap://127.0.0.1:5001/device/data cenarios/modelos/event-disaster.json`.
 
 Os JSONs são validados pelos carregadores do simulador (`load_configs` e `load_schedule`) e pelos nomes dos campos de `DeviceConfig` e `EventConfig`, porque o simulador ignora em silêncio um campo com nome errado. Também são conferidos: portas e UUIDs únicos, pesos dos perfis de atraso que somam 100, listas dos gateways iguais aos sensores definidos, controles sem eventos de desastre, sensores com falha energética sem eventos posteriores, cada falha só no sensor com o papel dela e eventos transitórios que terminam antes do evento seguinte no mesmo sensor.
+
+### 2.7 Criar o seu próprio cenário
+
+Não é preciso alterar nenhum código nem os arquivos do projeto: tudo fica em uma pasta sua, que pode estar fora do repositório.
+
+1. **Crie a pasta.** Ela recebe o plano da v3, com outra semente e três repetições, e uma cópia dos modelos.
+
+   ```bash
+   python3 reproduzir.py cenario ~/meu_cenario
+   ```
+
+2. **Edite os JSONs.** `disaster-plan.json` define as execuções; `modelos/` tem o sensor normal e os eventos, no formato do simulador. A tabela abaixo diz onde fica cada coisa.
+3. **Gere o dataset**, com o broker MQTT ativo. O plano é conferido antes, e cada problema aparece com o nome do campo. Depois vêm o tempo previsto e a coleta, que pode ser interrompida e retomada com o mesmo comando.
+
+   ```bash
+   python3 reproduzir.py dataset ~/meu_cenario
+   ```
+
+4. **Avalie os modelos** no dataset gerado (seção 9.10).
+
+   ```bash
+   python3 reproduzir.py avaliar ~/meu_cenario
+   ```
+
+| Para mudar | Arquivo | Campo |
+|:--|:--|:--|
+| As sequências de fases | `disaster-plan.json` | `compositions`: um nome e a lista de fases, entre `normal`, `pre_disaster`, `disaster` e `post_disaster`, em qualquer ordem |
+| Quantas execuções | `disaster-plan.json` | `repetitions`: execuções de cada composição |
+| A duração das fases, em segundos | `disaster-plan.json` | `phase_duration_range_s`; `normal_only_duration_range_s` vale para execuções só com `normal` |
+| A velocidade das mudanças | `disaster-plan.json` | `transitions`, em fração da fase ou em segundos; `default_transitions` diz qual usar |
+| A intensidade | `disaster-plan.json` | `intensity.level_ranges`; 1 reproduz os valores dos eventos. `intensity.effect` diz quanto cada valor varia por unidade de intensidade |
+| A intensidade e a evolução de cada repetição | `disaster-plan.json` | `planned_runs`, opcional: composições ou repetições fora dele usam a faixa `free` e `default_transitions` |
+| Sensores e posições | `disaster-plan.json` | `topology`: um ou dois gateways, quantos sensores em cada um e quantos são afetados, no mínimo |
+| Diferenças entre os sensores | `disaster-plan.json` | `device_variation`: carga inicial, temperatura normal e consumo |
+| Falhas de energia e de rede | `disaster-plan.json` | `failures`: probabilidade, em %, e segundos desde o início do desastre |
+| Perturbações sem desastre | `disaster-plan.json` | `benign_events`; `repetitions_without_benign_events` lista as repetições sem elas |
+| Temperatura, perdas, atraso e bateria de uma fase | `modelos/event-*.json` | `temperature_range`, `drop_percentage`, `delay_profiles`, `battery_idle_discharge` e `battery_transmit_discharge` |
+| O estado normal dos sensores | `modelos/device-model.json` | Os mesmos campos, mais `pressure_range`. A faixa de temperatura e a carga são sorteadas em `device_variation` |
+
+**Exemplo: um desastre que volta depois da recuperação, mais quente que o da v3.** Em `disaster-plan.json`, troque as composições e esvazie `planned_runs`, que cita as antigas:
+
+```json
+"compositions": {
+  "normal": ["normal"],
+  "recurring_disaster": ["normal", "disaster", "post_disaster", "disaster"]
+},
+"planned_runs": {}
+```
+
+Em `modelos/event-disaster.json`, troque `temperature_range` para `[38.0, 58.0]`. Com três repetições, são seis execuções.
+
+- **Uma pasta, um cenário.** Se o plano ou um modelo mudar depois de começada a coleta, a retomada é recusada, para não misturar execuções diferentes. Crie outra pasta a partir da primeira: `python3 reproduzir.py cenario ~/outro_cenario --plan ~/meu_cenario/disaster-plan.json`.
+- **Quantas repetições.** Com poucas execuções, o resultado depende muito do que foi sorteado. Três repetições das oito composições da v3 (24 execuções) levam cerca de 1h10.
+- **Conferir a instalação antes:** `python3 reproduzir.py dataset teste --test` (cerca de 8 min).
+- **O que não muda por JSON:** as quatro fases, os quatro papéis dos sensores e as regras de rotulagem (seção 6).
 
 ## 3. Versão 3: composições diferentes
 
@@ -980,6 +1037,17 @@ O `uv` cria o ambiente na primeira vez. Cada notebook confere o resultado gravad
 | 06 | 5 h (estimativa) |
 
 Os notebooks 04, 05 e 06 guardam cada treino em `modelos/.previsoes/`, fora do git (`guardar` e `prever_rodadas`, em `comum.py`). Uma execução interrompida continua de onde parou, e mudar só um gráfico, uma tabela ou um texto não treina nada de novo. Se os dados, os atributos, o modelo, a divisão, o código do treino ou a versão das bibliotecas mudarem, o treino é refeito. O código do treino inclui as funções e classes de `modelos/` que ele usa; comentários e formatação não contam. Cada arquivo tem também a nota de cada classe, para análises futuras. Para forçar tudo do zero, apague a pasta.
+
+### 9.10 Avaliar um dataset próprio
+
+`python3 reproduzir.py avaliar PASTA` testa o Random Forest e o SVM no dataset gerado pela etapa `dataset` (seção 2.7). Leva de 3 a 10 min. Os atributos, os parâmetros e as regras são os da configuração principal dos notebooks, com a janela definida em `JANELAS_FINAIS`, em `janelas.py`.
+
+- **Treino na v3:** os modelos são treinados com as 72 execuções da v3 e preveem todas as execuções do dataset, que nunca viram. É o resultado principal: mostra se os modelos do projeto servem para o cenário novo.
+- **Treino no próprio dataset:** só com oito execuções ou mais. Cada execução é prevista por modelos treinados nas outras; acima de 24 execuções, sai uma repetição inteira de cada vez. Se uma fase só aparece em uma execução, essa parte é pulada. Comparar as duas mostra quanto se perde por não treinar no cenário novo.
+
+O F1 macro é a média das fases presentes no dataset e, com oito execuções ou mais, vem com o intervalo de 95% por execução (seção 9.3). "Alarmes falsos" é a fração das consultas em `normal` previstas como outra fase, e "crise prevista como normal", o contrário. As saídas ficam em `PASTA/resultados/`: `tabelas/metricas_por_modelo.csv`, `tabelas/metricas_por_fase.csv` e `figuras/matrizes_confusao.png`.
+
+Serve para testar cenários novos, e não para escolher a configuração dos modelos do projeto: para isso valem a v3 e a avaliação em execuções inéditas (seção 3.5).
 
 ## Anexo: execuções da versão 3
 
