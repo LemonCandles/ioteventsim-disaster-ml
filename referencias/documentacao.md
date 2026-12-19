@@ -18,6 +18,7 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [3.2 Intensidade e evolução das fases](#32-intensidade-e-evolução-das-fases)
   - [3.3 Diferenças em relação à v2](#33-diferenças-em-relação-à-v2)
   - [3.4 Formas de avaliar](#34-formas-de-avaliar)
+  - [3.5 Avaliação em execuções inéditas](#35-avaliação-em-execuções-inéditas)
 - [4. Versão 2: execuções diferentes entre si](#4-versão-2-execuções-diferentes-entre-si)
   - [4.1 Diagnóstico da versão 1](#41-diagnóstico-da-versão-1)
   - [4.2 O que muda e por quê](#42-o-que-muda-e-por-quê)
@@ -287,6 +288,30 @@ A composição, registrada em `configuracoes/summary.json`, é um dado do roteir
 
 - **execução nova:** o modelo viu outras execuções da mesma composição;
 - **composição nova:** as nove execuções da composição ficam fora do treino.
+
+### 3.5 Avaliação em execuções inéditas
+
+As escolhas de método (tamanho da janela, por exemplo) são feitas com as 72 execuções da v3. Medir a configuração vencedora nelas mesmas é um pouco otimista, porque ela pode ter vencido também por sorte. Por isso, a medida final usa 40 execuções que não participaram de nenhuma escolha, com plano (`cenarios/v3_ineditas/`) e dataset (`dataset/v3_ineditas/`) próprios.
+
+| | v3 | v3_ineditas |
+|:--|:--|:--|
+| Execuções por composição | 9 | 5 |
+| Semente | 20261214 | 20262000: nenhuma execução repete uma semente da v3 |
+| Intensidade | Três execuções de cada faixa por composição | Uma ou duas de cada faixa por composição |
+| Evolução do pré e do pós-desastre | Três execuções em cada faixa de intensidade | Uma ou duas em cada faixa de intensidade |
+
+Fases, faixas de valores, falhas, perturbações, coleta e rotulagem são as mesmas.
+
+**Por que 40.** Uma simulação com as previsões da primeira coleta da v3 mediu a chance de a avaliação confirmar, em composição nova, o ganho da janela de 30 s + 180 s sobre a de 60 s: 85% com 24 execuções e 97% com 40. Em execução nova, é de quase 100% nos dois casos. As chances são um pouco otimistas, porque a janela foi escolhida nesses mesmos dados.
+
+**Regras, definidas antes da coleta:**
+
+1. Só é testada a configuração com a maior média das duas avaliações na grade do Random Forest, contra a janela de 60 s.
+2. O treino usa só a v3: as 72 execuções, em execução nova, ou as 63 sem a composição medida, em composição nova.
+3. A medida principal é a diferença de F1 macro do Random Forest, com intervalo de 95%. O ganho é confirmado se o intervalo fica acima de zero nas duas avaliações. O SVM, a regra de limiares (seção 9.7), o atraso, os alarmes falsos por hora (seção 9.3) e as demais medidas são secundários.
+4. A avaliação é feita uma única vez, e o resultado é relatado como sair. Se algo for ajustado depois dele, uma nova avaliação exige outras execuções.
+
+A avaliação mostra se o resultado vale para novos cenários deste gerador, e não para desastres reais.
 
 ## 4. Versão 2: execuções diferentes entre si
 
