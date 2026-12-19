@@ -47,6 +47,16 @@ Todas as explicações do trabalho em um só lugar: os cenários, a rotulagem, a
   - [8.5 Valores ausentes e zeros](#85-valores-ausentes-e-zeros)
   - [8.6 Importação para análise](#86-importação-para-análise)
   - [8.7 Valores configurados e observados](#87-valores-configurados-e-observados)
+- [9. Modelos e resultados](#9-modelos-e-resultados)
+  - [9.1 Notebooks e módulos](#91-notebooks-e-módulos)
+  - [9.2 Figuras e tabelas](#92-figuras-e-tabelas)
+  - [9.3 Incerteza, transições e tempo de detecção (notebooks 04 a 06)](#93-incerteza-transições-e-tempo-de-detecção-notebooks-04-a-06)
+  - [9.4 Versão 1 (notebooks 01 e 02)](#94-versão-1-notebooks-01-e-02)
+  - [9.5 Versão 2 e comparação (notebook 03)](#95-versão-2-e-comparação-notebook-03)
+  - [9.6 Comparação de modelos (notebook 04)](#96-comparação-de-modelos-notebook-04)
+  - [9.7 Composição dos estados (notebook 05)](#97-composição-dos-estados-notebook-05)
+  - [9.8 Janelas temporais (notebook 06)](#98-janelas-temporais-notebook-06)
+  - [9.9 Executar um notebook só](#99-executar-um-notebook-só)
 - [Anexo: execuções da versão 3](#anexo-execuções-da-versão-3)
 
 ## 1. Visão geral
@@ -794,6 +804,182 @@ O projeto configura, o simulador sorteia. A tabela compara os dois na versão 3,
 | | 🟦 Mediana observada | 0,08 | 0,39 | 1,38 | 0,44 |
 
 A perda do dataset inteiro no desastre (20%) é menor que a da tabela porque inclui os sensores não afetados.
+
+## 9. Modelos e resultados
+
+### 9.1 Notebooks e módulos
+
+Tudo fica em `modelos/`.
+
+| Arquivo ou pasta | Para que serve |
+|:--|:--|
+| `01_analise_exploratoria.ipynb` | Análise exploratória da v1: leitura, ausentes, exemplos por classe, séries temporais, distribuições e correlações. |
+| `02_modelos_iniciais.ipynb` | Modelos na v1: pré-processamento, separação treino/teste, treinamento, métricas, matrizes de confusão, curvas ROC e AUC, conjuntos de atributos, importância e análise de erros. |
+| `03_comparacao_versoes.ipynb` | Comparação v1 × v2: tabela das versões, efeito relógio da bateria, avaliação deixando uma execução de fora, alarmes falsos e respostas às perguntas de revisão do cenário. |
+| `04_comparacao_modelos.ipynb` | Comparação de modelos na v2: 7 modelos (incluindo SVM, Gradient Boosting e XGBoost) × 4 conjuntos de atributos × consulta isolada ou com janelas de 60 s, ajuste de hiperparâmetros, tabela comparativa, matrizes de confusão, F1 por classe e análise de erros. |
+| `05_composicao_estados.ipynb` | Os sete modelos e uma regra de limiares na v3, em que variam os estados de cada execução: treino na v2 e teste na v3, execução nova e composição nova; tempo até reconhecer cada fase, resultados por composição, estados inexistentes, alarmes falsos, intensidade e evolução das fases. |
+| `06_janelas_temporais.ipynb` | Tamanho das janelas na v3: janelas únicas de 15 a 300 s, combinações de uma curta com uma longa e medidas de mudança (média recente menos a anterior); F1, reação no primeiro minuto da fase, estabilidade das previsões, desempenho por classe e avaliação da configuração vencedora em 40 execuções inéditas (seção 3.5). |
+| `comum.py` | Leitura das versões do dataset, grupos de atributos, estilo dos gráficos, treino por rodadas com os resultados guardados (`prever_rodadas`), intervalos de confiança (`intervalos_f1`), recorte das transições (`recorte_transicoes`), matriz de confusão (`desenhar_matriz`) e conferência dos atributos (`conferir_atributos`). |
+| `pyproject.toml`, `uv.lock` e `.python-version` | Ambiente dos notebooks, no mesmo formato do simulador: bibliotecas, versões exatas e versão do Python. |
+| `avaliar_dataset.py` | Testa os modelos em um dataset próprio (seção 9.10). |
+| `classificadores.py` | Os sete modelos e a regra de limiares, com os mesmos hiperparâmetros e preparo nos notebooks 02 a 06 e no `avaliar_dataset.py`. |
+| `deteccao.py` | Tempo até reconhecer cada fase e alarmes falsos por hora (seção 9.3). |
+| `janelas.py` | Atributos de janela por sensor e por gateway (60 s na configuração principal, outros tamanhos e medidas de mudança no notebook 06), calculados só com resultados já conhecidos no instante de cada decisão; as respostas que cruzaram uma fronteira de fase entram nas janelas, mas ficam fora do treino e do teste (`carregar_com_janelas`). `carregar_com_roteiro` acrescenta a composição e a posição da fase, para separar execuções e analisar erros. |
+
+### 9.2 Figuras e tabelas
+
+Cada notebook grava suas saídas em uma pasta com o próprio nome:
+
+```text
+resultados/
+└── 04_comparacao_modelos/
+    ├── figuras/    f1_por_classe.png, matrizes_confusao.png, ...
+    └── tabelas/    metricas_por_modelo.csv, f1_por_classe.csv, ...
+```
+
+Os nomes seguem o padrão `medida_por_recorte` e são iguais entre os notebooks quando o conteúdo é o mesmo: `metricas_por_modelo`, `metricas_por_execucao`, `f1_por_classe`, `acerto_por_papel`, `importancia_atributos`. Nos notebooks, `Saidas` (em `comum.py`) define a pasta uma única vez:
+
+```python
+saida = Saidas("04_comparacao_modelos")
+saida.figura(fig, "f1_por_classe")
+tabela.to_csv(saida.tabela("f1_por_classe"))
+```
+
+### 9.3 Incerteza, transições e tempo de detecção (notebooks 04 a 06)
+
+**Intervalo de 95%.** Vem de um *bootstrap* por execução: sorteiam-se execuções inteiras, com repetição, e o F1 macro é recalculado 10 mil vezes. A unidade é a execução porque as consultas de uma mesma execução são parecidas entre si. Na v3, cada sorteio mantém nove execuções por composição. Para comparar duas configurações, usa-se o intervalo da **diferença**, com os mesmos sorteios: se ele contém zero, a diferença pode ser acaso. Dois limites: os modelos não são treinados de novo a cada sorteio, então a variação do treino não entra; e, quando a configuração foi escolhida nas mesmas execuções, o intervalo não corrige o otimismo da escolha; para isso existe a avaliação em execuções inéditas (seção 3.5).
+
+**Transições.** O rótulo muda no início da transição, com leituras ainda parecidas com as da fase anterior. O recorte compara o acerto dentro e fora delas (`in_transition`) e mostra quanto do erro vem dessa definição, e não do modelo.
+
+As tabelas ficam em `intervalos_por_modelo.csv` (no 06, `intervalos_janelas_escolhidas.csv`) e `acerto_nas_transicoes.csv`.
+
+**Tempo até reconhecer uma fase (notebooks 05 e 06).** Um sensor reconhece a fase quando três consultas seguidas dele, dentro dela, são previstas corretamente: um acerto isolado não basta, e um erro no fim da fase não anula o reconhecimento. O atraso vai do início da fase até o resultado da terceira consulta ser conhecido, que pode ser a resposta ou o timeout de 15 s. Com uma consulta a cada 5 s, o mínimo fica entre 10 e 15 s. Só entram fases que começam depois de uma mudança.
+
+Uma fase que nunca é reconhecida não é descartada, o que esconderia os piores casos, nem recebe a duração da fase como atraso, o que inventaria um valor. Ela tem a própria porcentagem e entra na mediana como maior que todas as outras; a mediana `inf` indica que mais da metade não foi reconhecida.
+
+**Alarmes falsos por hora.** Três ou mais consultas seguidas de um sensor previstas como outra fase durante o normal formam um alarme. A contagem é dividida pelas horas de observação dos sensores em fase normal. Na volta ao normal depois de um alerta, a demora conta só como atraso, para o mesmo erro não ser contado duas vezes.
+
+As tabelas são `deteccao_por_modelo.csv` e `atraso_por_fase.csv` no 05, e `metricas_por_janela.csv` e `atraso_por_fase.csv` no 06.
+
+### 9.4 Versão 1 (notebooks 01 e 02)
+
+Foram usadas 2.060 tentativas, retiradas as duas que cruzaram uma fronteira de fase. Os atributos são somente medições observáveis: `temperature`, `pressure`, `battery`, `latency_ms`, `available` e `drop_rate`. As medições ausentes por falha foram imputadas pela mediana do treino.
+
+O protocolo principal treina com os sensores de um gateway e testa nos do outro, e vice-versa:
+
+| Modelo | Acurácia | F1 macro | AUC macro (ROC) |
+|:--|--:|--:|--:|
+| Referência (classe majoritária) | 0,28 | 0,11 | 0,50 |
+| Árvore de Decisão | 0,79 | 0,78 | 0,91 |
+| **Random Forest** | **0,80** | **0,80** | **0,95** |
+| Regressão Logística | 0,64 | 0,63 | 0,86 |
+| KNN | 0,62 | 0,61 | 0,79 |
+
+Em `resultados/02_modelos_iniciais/`, as matrizes de confusão dos quatro modelos estão em `figuras/matrizes_confusao_por_gateway.png` e `figuras/matrizes_confusao_divisao_aleatoria.png`. As curvas ROC um-contra-todos estão em `figuras/curvas_roc.png`, e as AUCs por classe em `tabelas/auc_por_classe.csv`.
+
+- Somente com sensores, o F1 macro fica entre 0,34 e 0,42. Com sensores e rede, sobe para até 0,56. Com todos os atributos, chega a 0,80.
+- **A bateria sozinha atinge 0,71.** Em uma única execução, ela decresce monotonicamente e funciona como um relógio do ciclo. Por isso, os resultados são otimistas e não mostram generalização. O notebook discute esse efeito e propõe como tratá-lo.
+- A divisão aleatória 70/30 deu resultados próximos aos da divisão por gateway (Random Forest 0,79), e a validação cruzada de 5 partes, 0,82 ± 0,01. Nesta execução, compartilhar sensores entre treino e teste inflou pouco o resultado.
+
+### 9.5 Versão 2 e comparação (notebook 03)
+
+Na v2, os modelos são treinados com sete execuções e testados na oitava, que não viram, e as previsões das oito rodadas são reunidas. Random Forest, F1 macro:
+
+| Atributos | v1 (por gateway) | v2 (uma execução de fora) |
+|:--|--:|--:|
+| Sensores | 0,42 | 0,33 |
+| Sensores + rede | 0,54 | 0,44 |
+| Apenas nível de bateria | 0,71 | 0,34 |
+| Sensores + rede + nível de bateria | 0,80 | 0,50 |
+| Sensores + rede + taxa de bateria | 0,73 | **0,55** |
+
+- **O efeito relógio desapareceu na v2**: o nível de bateria sozinho cai de 0,71 para 0,34, perto do acaso (0,25). A taxa de descarga (`battery_rate_pp_min`) é o substituto útil.
+- **Rede e bateria continuam ajudando**: sensores 0,33 → com rede 0,44 → com taxa de bateria 0,55.
+- **Os controles limitam a classificação por consulta**: eles somam 43% das consultas das fases críticas e quase sempre são previstos como `normal`. Nos sensores afetados, o F1 macro é 0,78. Isso indicou que a melhoria seguinte estava na unidade de decisão (janelas de tempo e agregação por gateway), e não em novas variações do cenário.
+- **Alarmes falsos**: na execução sem desastre, 32% das consultas foram classificadas como alguma fase de desastre.
+- A divisão aleatória 70/30 da v2 dá 0,65, contra 0,55 com execuções separadas.
+
+### 9.6 Comparação de modelos (notebook 04)
+
+Dataset v2, sempre testando em uma execução que o modelo não viu. Configuração principal: sensores + rede + bateria (taxa de descarga), com janelas de 60 s do sensor e do gateway.
+
+| Modelo | F1 macro | Acurácia | F1 por execução | Alarmes falsos (execução sem desastre) |
+|:--|--:|--:|--:|--:|
+| **Random Forest** | **0,82** | **0,84** | 0,81 ± 0,04 | 2,0% |
+| SVM | 0,81 | 0,83 | 0,80 ± 0,03 | 0,0% |
+| Gradient Boosting | 0,79 | 0,82 | 0,79 ± 0,03 | 5,7% |
+| XGBoost | 0,79 | 0,81 | 0,79 ± 0,05 | 8,6% |
+| Regressão Logística | 0,79 | 0,81 | 0,77 ± 0,04 | 2,1% |
+| KNN | 0,77 | 0,80 | 0,77 ± 0,04 | 1,0% |
+| Árvore de Decisão | 0,70 | 0,72 | 0,69 ± 0,06 | 19,3% |
+
+Hiperparâmetros padrão; o ajuste por validação cruzada agrupada por execução muda o F1 macro em no máximo 0,01.
+
+- **As janelas são o maior ganho:** +0,20 a +0,30 de F1 macro em todos os modelos (Random Forest: 0,55 → 0,82). Os controles, antes quase sempre previstos como `normal`, passam a acertar de 61% a 83% das fases críticas.
+- **Rede e bateria melhoram todos os modelos.** Com janelas, o F1 macro vai de 0,56–0,66 (só sensores) a 0,70–0,82 (conjunto completo).
+- **Atributos mais importantes:** temperatura máxima do gateway, taxa de descarga (do gateway e do sensor) e fração de falhas do gateway.
+- **Erros restantes:** concentram-se no primeiro minuto de cada fase, porque a janela ainda contém a fase anterior. O pós-desastre é confundido com o desastre (23%), e o pré-desastre com o normal (12%).
+
+### 9.7 Composição dos estados (notebook 05)
+
+A v3 tem oito composições, com nove execuções cada: só normal, desastre súbito, alerta que não evolui, ciclo completo, começo fora do normal, entre outras. A intensidade e a evolução de cada fase (rápida, gradual, lenta, brusca, progressiva) também variam. Configuração principal do notebook 04, F1 macro:
+
+| Modelo | Treino na v2, teste na v3 | v3, execução nova | v3, composição nova |
+|:--|--:|--:|--:|
+| Random Forest | 0,81 | **0,85** | **0,83** |
+| SVM | **0,82** | 0,83 | 0,81 |
+| Regressão Logística | 0,79 | 0,78 | 0,76 |
+| Random Forest sem janelas | 0,56 | 0,58 | 0,57 |
+
+**Os sete modelos e uma regra de limiares.** O notebook também repete na v3 a comparação do 04, com intervalo de 95% da diferença para o Random Forest (`intervalos_entre_modelos.csv`). Serve para conferir se a ordem obtida na v2 se mantém, e não para escolher outro modelo. A referência sem modelo é uma regra de três perguntas sobre as janelas de 60 s do gateway:
+
+1. A descarga média da bateria chegou ao limiar? Desastre.
+2. Senão, a temperatura máxima ficou abaixo do limiar? Normal.
+3. Senão, a fração de falhas chegou ao limiar? Pós-desastre, porque os sensores sem energia não voltam. Se não, pré-desastre.
+
+A forma da regra foi definida pelos valores da seção 2.3, antes de ver qualquer resultado. Só os três limiares são calibrados, no treino de cada rodada, com as mesmas divisões dos modelos (`limiares_da_regra.csv`). O pré e o pós-desastre têm quase a mesma temperatura e a mesma descarga, e por isso a terceira pergunta é o ponto fraco esperado.
+
+- **Os modelos não dependem da sequência da v2.** Treinado só nela, o Random Forest mantém 0,81 nas composições novas, contra 0,82 na própria v2.
+- **Uma composição nunca vista custa pouco:** de 0,02 a 0,03 de F1 macro.
+- **Estados que não existem na execução são raros:** de 2% a 5% das consultas com janelas, contra 11% a 14% sem elas.
+- **A volta ao normal é reconhecida com atraso.** Depois de um alerta que não evolui, quase nenhum acerto no primeiro minuto (0% a 7%) e de 91% a 98% depois de 150 s. Por isso, essa é a composição mais difícil (0,75 com ela fora do treino).
+- **A evolução das fases pesa mais do que a composição.** Pós-desastre lento: 55% a 58% de acerto; desastre progressivo: 81% a 82%, contra 89% no brusco. Com o modelo da v2, que só viu desastres bruscos, o progressivo cai para 70%.
+- **Pré-desastre intenso já no início** é difícil para o Random Forest (60% a 73%), mas não para o SVM (84% a 93%).
+
+### 9.8 Janelas temporais (notebook 06)
+
+Tamanho das janelas na v3: 25 configurações (janelas únicas de 15 a 300 s, combinações de uma curta com uma longa e medidas de mudança), todas nas duas avaliações. F1 macro:
+
+| Configuração | RF, execução nova | RF, composição nova | SVM, execução nova | SVM, composição nova |
+|:--|--:|--:|--:|--:|
+| 60 s (configuração principal) | 0,85 | 0,83 | 0,83 | 0,81 |
+| **30 s + 180 s** | 0,89 | **0,85** | 0,88 | **0,86** |
+| 30 s + 120 s | 0,88 | **0,85** | 0,87 | 0,85 |
+| 30 s + 300 s | **0,89** | 0,82 | **0,89** | 0,82 |
+
+- **Combinar uma janela de 30 s com uma de 120 ou 180 s ganha nas duas avaliações e nos dois modelos:** +0,03 a +0,04 em composição nova, reação mais rápida e menos trocas de previsão. O ganho maior está no pós-desastre: no primeiro minuto, cerca de 34% de acerto, contra 21% com 60 s.
+- **Janelas longas demais decoram a sequência das fases.** Com 300 s, o ganho em execução nova some em composição nova; com medidas de mudança, a queda chega a 0,68.
+- **Sozinha, nenhuma janela supera a de 60 s**, e as medidas de mudança só ajudam nas duas avaliações com janelas curtas (+0,01 a +0,02).
+
+A avaliação em execuções inéditas está no fim do notebook, com o resultado em `intervalos_execucoes_ineditas.csv` e `metricas_execucoes_ineditas.csv`.
+
+### 9.9 Executar um notebook só
+
+```bash
+python3 reproduzir.py modelos 05        # ou mais de um: modelos 05 06
+```
+
+O `uv` cria o ambiente na primeira vez. Cada notebook confere o resultado gravado pelo anterior: rode o 04, o 05 e o 06 nessa ordem.
+
+| Notebook | Tempo aproximado |
+|:--|--:|
+| 01 e 02 | 2 min |
+| 03 | 4 min |
+| 04 | 1h10 (estimativa) |
+| 05 | 50 min (estimativa) |
+| 06 | 5 h (estimativa) |
+
+Os notebooks 04, 05 e 06 guardam cada treino em `modelos/.previsoes/`, fora do git (`guardar` e `prever_rodadas`, em `comum.py`). Uma execução interrompida continua de onde parou, e mudar só um gráfico, uma tabela ou um texto não treina nada de novo. Se os dados, os atributos, o modelo, a divisão, o código do treino ou a versão das bibliotecas mudarem, o treino é refeito. O código do treino inclui as funções e classes de `modelos/` que ele usa; comentários e formatação não contam. Cada arquivo tem também a nota de cada classe, para análises futuras. Para forçar tudo do zero, apague a pasta.
 
 ## Anexo: execuções da versão 3
 
