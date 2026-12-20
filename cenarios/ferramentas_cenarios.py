@@ -90,28 +90,36 @@ def range_problems(content, where=""):
             yield f"{name}: deveria ser uma porcentagem de 0 a 100"
 
 
-def name_problems(plan, known):
-    """Fases, evoluções e intensidades citadas com um nome que não existe; known são as fases possíveis."""
-    transitions, levels = plan["transitions"], plan["intensity"]["level_ranges"]
-    for name, states in plan["compositions"].items():
+def composition_problems(compositions, known):
+    """Sequências vazias, com uma fase repetida em seguida ou que não está em known."""
+    for name, states in compositions.items():
         for state in states:
             if state not in known:
                 yield f"compositions.{name}: fase desconhecida {state!r}; use {', '.join(known)}"
         if not states or any(a == b for a, b in zip(states, states[1:])):
             yield f"compositions.{name}: precisa de pelo menos uma fase, sem repetir a mesma em seguida"
+
+
+def transition_problems(transitions, defaults):
+    """Evoluções sem duração ou com as duas formas dela, e evoluções padrão que não existem."""
     for state, options in transitions.items():
         for name, spec in options.items():
             if set(spec) not in ({"phase_fraction_range"}, {"duration_range_s"}):
                 yield f"transitions.{state}.{name}: use phase_fraction_range ou duration_range_s"
-    for state, name in plan["default_transitions"].items():
+    for state, name in defaults.items():
         if name not in transitions.get(state, {}):
             yield f"default_transitions.{state}: {name!r} não está em transitions.{state}"
+
+
+def planned_run_problems(plan):
+    """Escolhas de cada repetição que citam uma composição, fase, evolução ou intensidade que não existe."""
+    transitions, levels = plan["transitions"], plan["intensity"]["level_ranges"]
     for composition, choices in plan["planned_runs"].items():
         if composition not in plan["compositions"]:
             yield f"planned_runs.{composition}: não está em compositions"
             continue
-        for k, choice in enumerate(choices, 1):
-            where = f"planned_runs.{composition}, repetição {k}"
+        for number, choice in enumerate(choices, 1):
+            where = f"planned_runs.{composition}, repetição {number}"
             if choice.get("intensity") not in levels:
                 yield f"{where}: intensity deveria ser {', '.join(levels)}"
             for state in sorted(set(choice) - {"intensity"}):
@@ -148,7 +156,9 @@ def plan_problems(plan, reference):
     if not problems:
         # As composições e as escolhas de cada repetição são nomes, e não faixas.
         problems = [*range_problems({k: v for k, v in plan.items() if k not in ("compositions", "planned_runs")}),
-                    *name_problems(plan, list(reference["phase_duration_range_s"]))]
+                    *composition_problems(plan["compositions"], list(reference["phase_duration_range_s"])),
+                    *transition_problems(plan["transitions"], plan["default_transitions"]),
+                    *planned_run_problems(plan)]
     return problems or list(feasibility_problems(plan))
 
 
