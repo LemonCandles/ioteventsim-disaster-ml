@@ -1,16 +1,22 @@
-"""Conferência e nova coleta das execuções reprovadas (reproduzir.py), com uma coleta falsa no lugar do simulador."""
+"""Coleta em lotes (dataset/coletar_dados.py) e nova coleta das reprovadas (reproduzir.py), sem o simulador."""
 
 import contextlib
 import io
+import os
 import shutil
+import signal
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import reproduzir
 from coleta_falsa import T0_NS, gravar_coleta, trocar
-from dataset.coletar_dados import RunsFailed
+from dataset import coletar_dados
+from dataset.coletar_dados import CONFIG_DIGEST, RunsFailed, config_digest
 from dataset.organizar_dados import FIELDS
 
 REPO = Path(__file__).resolve().parents[1]
@@ -108,6 +114,147 @@ class VariasVersoes(unittest.TestCase):
 
     def test_ctrl_c_para_tudo(self):
         self.assertEqual(self.coletar({"v2": 130}), (["v1", "v2"], 130))
+
+
+class Lotes(unittest.TestCase):
+    """collect_all com uma execução falsa no lugar de collect_run."""
+
+    def setUp(self):
+        temporaria = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaria.cleanup)
+        self.configs, self.coletas = Path(temporaria.name) / "configuracoes", Path(temporaria.name) / "coleta"
+        for numero in (1, 2, 3):
+            shutil.copytree(REPO / "cenarios/v3/configuracoes/run-01", self.configs / f"run-{numero:02d}")
+        shutil.copy(REPO / "cenarios/v3/configuracoes/summary.json", self.configs)
+        for nome in ("RUN_SPACING_S", "check_environment"):
+            troca = mock.patch.object(coletar_dados, nome, 0 if nome.isupper() else mock.Mock())
+            troca.start()
+            self.addCleanup(troca.stop)
+
+    def coletar(self, ao_coletar=lambda nome: None, lote=2):
+        self.feitas, self.sinal_enviado = [], False
+
+        def falsa(config, folder, interval_ms, warmup_s, stop):
+            self.tempos = interval_ms, warmup_s
+            self.feitas.append(config.name)
+            folder.mkdir(parents=True)
+            ao_coletar(config.name)
+            if self.sinal_enviado and stop.wait(10):  # o programa principal pode demorar a reagir ao sinal
+                raise coletar_dados.Interrupted
+            (folder / CONFIG_DIGEST).write_text(config_digest(config), encoding="utf-8")
+
+        with mock.patch.object(coletar_dados, "collect_run", falsa), contextlib.redirect_stdout(io.StringIO()):
+            coletar_dados.collect_all(self.configs, self.coletas, lote)
+
+    def prontas(self):
+        return sorted(pasta.name for pasta in self.coletas.glob("run-*"))
+
+    def test_todas_com_os_tempos_do_resumo(self):
+        self.coletar()
+        self.assertEqual(self.prontas(), ["run-01", "run-02", "run-03"])
+        self.assertEqual(self.tempos, (5000, 120))
+
+    def test_so_as_que_faltam_e_sem_restos(self):
+        self.coletar()
+        shutil.rmtree(self.coletas / "run-02")
+        (self.coletas / "run-02.parcial").mkdir()
+        self.coletar()
+        self.assertEqual(self.feitas, ["run-02"])
+        self.assertEqual(self.prontas(), ["run-01", "run-02", "run-03"])
+        self.coletar()
+        self.assertEqual(self.feitas, [])
+
+    def test_uma_falha_nao_impede_as_outras(self):
+        def falhar(nome):
+            if nome == "run-01":
+                raise coletar_dados.CollectionError("terminou antes da hora")
+
+        with self.assertRaisesRegex(RunsFailed, "Coleta não concluída: run-01\\."):
+            self.coletar(falhar)
+        self.assertEqual(self.prontas(), ["run-01.parcial", "run-02", "run-03"])
+
+    def test_tempos_mudaram_entre_as_coletas(self):
+        self.coletar()
+        shutil.rmtree(self.coletas / "run-02")
+        trocar(self.configs / "summary.json", '"warmup_s": 120', '"warmup_s": 60')
+        with self.assertRaisesRegex(SystemExit, "mudaram depois da coleta de run-01, run-03"):
+            self.coletar()
+        self.assertEqual(self.feitas, [])
+
+    def test_ctrl_c_encerra_e_devolve_o_tratamento_do_sinal(self):
+        antes = signal.getsignal(signal.SIGINT)
+
+        def interromper(nome):
+            time.sleep(0.1)  # o programa principal já está esperando a execução
+            self.sinal_enviado = True
+            os.kill(os.getpid(), signal.SIGINT)
+
+        with self.assertRaises(SystemExit) as erro:
+            self.coletar(interromper, lote=1)
+        self.assertEqual(erro.exception.code, 130)
+        self.assertEqual((self.feitas, self.prontas()), (["run-01"], ["run-01.parcial"]))
+        self.assertIs(signal.getsignal(signal.SIGINT), antes)
+
+
+PROGRAMA_FALSO = """#!{python}
+import signal, sys, time
+from pathlib import Path
+nome = Path(sys.argv[0]).name
+with open("ordem.txt", "a") as ordem:
+    print(nome, *sys.argv[1:], file=ordem)
+if nome == "{quebrado}":
+    sys.exit(1)
+try:
+    time.sleep(60)
+except KeyboardInterrupt:
+    with open("ordem.txt", "a") as ordem:
+        print("fim", nome, file=ordem)
+"""
+
+
+class UmaExecucao(unittest.TestCase):
+    """collect_run com programas falsos, que só registram como foram chamados e esperam o Ctrl+C."""
+
+    def coletar(self, quebrado="", parar=False):
+        temporaria = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaria.cleanup)
+        pasta = Path(temporaria.name)
+        config = pasta / "configuracoes/run-01"
+        shutil.copytree(REPO / "cenarios/v3/configuracoes/run-01", config)
+        shutil.copy(REPO / "cenarios/v3/configuracoes/summary.json", config.parent)
+        for nome in ("iot-sim-batch", "iot-gw", "ev-man"):
+            programa = pasta / nome
+            programa.write_text(PROGRAMA_FALSO.format(python=sys.executable, quebrado=quebrado), encoding="utf-8")
+            programa.chmod(0o755)
+        self.saida, sinal = pasta / "saida", threading.Event()
+        if parar:
+            sinal.set()
+        with (mock.patch.multiple(coletar_dados, BIN=pasta, SENSORS_START_S=0.5, GATEWAY_SPACING_S=0.5, EXTRA_S=0.5,
+                                  run_duration=lambda config: 0), contextlib.redirect_stdout(io.StringIO())):
+            coletar_dados.collect_run(config, self.saida, 5000, 0, sinal)
+
+    def linhas(self):
+        return (self.saida / "ordem.txt").read_text(encoding="utf-8").splitlines()
+
+    def test_ordem_dos_programas(self):
+        self.coletar()
+        linhas = self.linhas()
+        self.assertEqual([linha.split()[0] for linha in linhas[:4]], ["iot-sim-batch", "iot-gw", "iot-gw", "ev-man"])
+        self.assertIn("-i 5000 ", linhas[1])
+        self.assertTrue(linhas[1].endswith("-t /gw/run-01-001/") and linhas[2].endswith("-t /gw/run-01-002/"))
+        # Os gateways terminam antes dos sensores, para completarem os CSVs; os dois gateways, em qualquer ordem.
+        self.assertEqual(linhas[4:6], ["fim iot-gw"] * 2)
+        self.assertEqual(linhas[6:], ["fim iot-sim-batch", "fim ev-man"])
+        self.assertTrue((self.saida / "t0_ns.txt").read_text(encoding="utf-8").strip().isdigit())
+
+    def test_programa_que_termina_antes_da_hora(self):
+        with self.assertRaisesRegex(coletar_dados.CollectionError, "iot-gw terminou antes da hora"):
+            self.coletar(quebrado="iot-gw")
+        self.assertIn("fim iot-sim-batch", self.linhas())
+
+    def test_interrupcao_encerra_os_programas(self):
+        with self.assertRaises(coletar_dados.Interrupted):
+            self.coletar(parar=True)
 
 
 class DatasetPronto(unittest.TestCase):

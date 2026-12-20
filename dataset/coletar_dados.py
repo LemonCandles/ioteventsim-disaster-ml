@@ -12,6 +12,7 @@ Uso, na raiz do repositório:
 """
 
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
@@ -23,6 +24,7 @@ import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -30,10 +32,12 @@ BIN = REPO / "iot-sim-main/.venv/bin"
 BATCH_SIZE = 8
 CONFIG_DIGEST = "configuracao_sha256.txt"  # resumo do que definiu cada coleta
 PARTIAL = ".parcial"  # sufixo da pasta de uma execução ainda não terminada
+SENSORS_START_S = 3  # os sensores precisam estar ligados antes dos gateways
 RUN_SPACING_S = 5  # entre o início de duas execuções do mesmo lote
 GATEWAY_SPACING_S = 2  # o nome do CSV do iot-gw usa o segundo atual
 EXTRA_S = 20  # sensores e gateways continuam ligados depois do fim da última fase
 SHUTDOWN_TIMEOUT_S = 60
+STOP_SIGNALS = signal.SIGINT, signal.SIGTERM
 
 
 class CollectionError(Exception):
@@ -136,7 +140,7 @@ def collect_run(config, folder, interval_ms, warmup_s, stop):
         # Terminal 1: sensores
         devices.append(start("iot-sim-batch", "--config-dir", config / "devices", "--log-level", "INFO",
                              log="batch.log"))
-        wait(3)
+        wait(SENSORS_START_S)
 
         # Terminais 2 e 3: um gateway por lista. O tópico tem um só nível depois de /gw/, para o mapa do simulador
         # (iot-sim-main/web/index.html, tópico /gw/+/) mostrar a coleta.
@@ -173,74 +177,100 @@ def check_environment():
         raise SystemExit("Inicie o broker antes: sudo systemctl start mosquitto") from None
 
 
+def pending_runs(configs, raw):
+    """Execuções de configs que ainda não estão em raw, depois de conferir as que já estão."""
+    runs = sorted(path for path in configs.glob("run-*") if path.is_dir())
+    if not runs:
+        raise SystemExit(f"Nenhuma execução em {configs}.")
+    check_same_configs(runs, raw)
+    pending = [config for config in runs if not (raw / config.name).exists()]
+    if not pending:
+        print(f"As {len(runs)} execuções já estão em {raw}.")
+    return pending
+
+
+def batch_minutes(batch, warmup_s):
+    """Duração aproximada de um lote, que termina com a execução mais longa dele."""
+    return (max(map(run_duration, batch)) + warmup_s + EXTRA_S + 10 + RUN_SPACING_S * len(batch)) // 60 + 1
+
+
+@contextlib.contextmanager
+def interrupted_by_signals():
+    """Durante o bloco, o Ctrl+C e o pedido de encerramento do sistema viram KeyboardInterrupt.
+
+    Com um tratamento próprio, os programas iniciados aqui recebem o Ctrl+C mesmo que esta coleta rode em segundo plano,
+    situação em que o shell manda ignorar o sinal.
+    """
+    def interrupt(*_):
+        raise KeyboardInterrupt
+
+    previous = {number: signal.signal(number, interrupt) for number in STOP_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
+
+
+def collect_to_raw(config, raw, interval_ms, warmup_s, stop):
+    """Coleta uma execução em raw, que só recebe o nome definitivo quando termina. Devolve se deu certo."""
+    unfinished = raw / (config.name + PARTIAL)
+    try:
+        collect_run(config, unfinished, interval_ms, warmup_s, stop)
+        unfinished.rename(raw / config.name)
+    except Interrupted:
+        return False
+    except Exception as error:
+        print(f"[{config.name}] FALHOU: {error}", flush=True)
+        return False
+    print(f"[{config.name}] coleta encerrada", flush=True)
+    return True
+
+
+def collect_batch(batch, collect, stop):
+    """Coleta um lote ao mesmo tempo e devolve os nomes das que falharam. Em um Ctrl+C, encerra tudo antes de sair."""
+    with ThreadPoolExecutor(len(batch)) as pool:
+        try:
+            results = {}
+            for config in batch:
+                results[config.name] = pool.submit(collect, config)
+                time.sleep(RUN_SPACING_S)
+            return [name for name, result in results.items() if not result.result()]
+        except KeyboardInterrupt:
+            for number in STOP_SIGNALS:
+                signal.signal(number, lambda *_: None)  # um segundo Ctrl+C não atrapalha o encerramento
+            print("\nInterrompendo: encerrando os programas do simulador.", flush=True)
+            stop.set()
+            raise
+
+
 def collect_all(configs, raw, batch_size=BATCH_SIZE):
     """Coleta, em lotes, as execuções de configs que ainda não estão em raw."""
     configs, raw = Path(configs).resolve(), Path(raw).resolve()
-    runs = sorted(p for p in configs.glob("run-*") if p.is_dir())
-    if not runs:
-        raise SystemExit(f"Nenhuma execução em {configs}.")
-    summary = read_json(configs / "summary.json")
-    interval_ms, warmup_s = summary["request_interval_ms"], summary["warmup_s"]
-    check_same_configs(runs, raw)
-    pending = [c for c in runs if not (raw / c.name).exists()]
+    pending = pending_runs(configs, raw)
     if not pending:
-        print(f"As {len(runs)} execuções já estão em {raw}.")
         return
     check_environment()
     for leftover in raw.glob(f"run-*{PARTIAL}"):
         shutil.rmtree(leftover)
 
-    stop, errors = threading.Event(), {}
-
-    def collect(config):
-        partial = raw / (config.name + PARTIAL)
-        try:
-            collect_run(config, partial, interval_ms, warmup_s, stop)
-            partial.rename(raw / config.name)  # só recebe o nome definitivo quando termina
-            print(f"[{config.name}] coleta encerrada", flush=True)
-        except Interrupted:
-            pass
-        except Exception as error:
-            errors[config.name] = error
-            print(f"[{config.name}] FALHOU: {error}", flush=True)
-
-    def interrupt(*_):
-        raise KeyboardInterrupt
-
-    # Com um tratamento próprio, os programas iniciados aqui recebem o Ctrl+C mesmo que esta coleta rode em segundo
-    # plano, situação em que o shell manda ignorar o sinal.
-    previous = {s: signal.signal(s, interrupt) for s in (signal.SIGINT, signal.SIGTERM)}
+    interval_ms, warmup_s = collection_timing(configs)
+    stop, failed = threading.Event(), []
+    collect = partial(collect_to_raw, raw=raw, interval_ms=interval_ms, warmup_s=warmup_s, stop=stop)
     batches = [pending[i:i + batch_size] for i in range(0, len(pending), batch_size)]
-    minutes = [(max(map(run_duration, batch)) + warmup_s + EXTRA_S + 10 + RUN_SPACING_S * len(batch)) // 60 + 1
-               for batch in batches]
+    minutes = [batch_minutes(batch, warmup_s) for batch in batches]
     print(f"{len(pending)} execuções para coletar, cerca de {sum(minutes) // 60}h{sum(minutes) % 60:02d}. "
           "Ctrl+C interrompe; repetir o comando continua de onde parou.", flush=True)
     try:
-        for number, batch in enumerate(batches, 1):
-            print(f"Lote {number} de {len(batches)}: {len(batch)} execuções, cerca de {minutes[number - 1]} min",
-                  flush=True)
-            with ThreadPoolExecutor(len(batch)) as pool:
-                try:
-                    futures = []
-                    for config in batch:
-                        futures.append(pool.submit(collect, config))
-                        time.sleep(RUN_SPACING_S)
-                    for future in futures:
-                        future.result()
-                except KeyboardInterrupt:
-                    for s in previous:
-                        signal.signal(s, lambda *_: None)  # um segundo Ctrl+C não atrapalha o encerramento
-                    print("\nInterrompendo: encerrando os programas do simulador.", flush=True)
-                    stop.set()
-                    raise
+        with interrupted_by_signals():
+            for number, (batch, duration) in enumerate(zip(batches, minutes), 1):
+                print(f"Lote {number} de {len(batches)}: {len(batch)} execuções, cerca de {duration} min", flush=True)
+                failed += collect_batch(batch, collect, stop)
     except KeyboardInterrupt:
         print("Interrompido. Para continuar de onde parou, repita o mesmo comando.")
         raise SystemExit(130) from None
-    finally:
-        for s, handler in previous.items():
-            signal.signal(s, handler)
-    if errors:
-        raise RunsFailed(f"Coleta não concluída: {', '.join(sorted(errors))}. Repita o mesmo comando para refazê-la.")
+    if failed:
+        raise RunsFailed(f"Coleta não concluída: {', '.join(sorted(failed))}. Repita o mesmo comando para refazê-la.")
     print(f"{len(pending)} execuções coletadas em {raw}.")
 
 
