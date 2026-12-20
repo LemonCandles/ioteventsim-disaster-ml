@@ -54,6 +54,7 @@ BATERIA = ["battery"]
 REDE = ["latency_ms", "available", "drop_rate"]
 # Alternativa ao nível de bateria: taxa de descarga observada nos últimos 60 s ou mais.
 TAXA_BATERIA = ["battery_rate_pp_min"]
+ISOLADOS = SENSORES + REDE + TAXA_BATERIA  # tudo o que uma consulta traz sozinha, sem janelas
 
 # Paleta categórica de referência (validada para daltonismo nos quatro primeiros slots adjacentes).
 SUPERFICIE = "#fcfcfb"

@@ -18,11 +18,11 @@ from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 from sklearn.model_selection import LeaveOneGroupOut
 
 from classificadores import MODELOS, prever
-from comum import (CLASSES, NOMES_CLASSES, REDE, SENSORES, TAXA_BATERIA, Saidas, aplicar_estilo, desenhar_matriz,
-                   intervalos_f1, ler_json, ler_resumo)
+from comum import (CLASSES, ISOLADOS, NOMES_CLASSES, Saidas, aplicar_estilo, desenhar_matriz, intervalos_f1, ler_json,
+                   ler_resumo)
 from janelas import JANELAS_FINAIS, carregar_com_janelas, colunas_janela
 
-COLUNAS = SENSORES + REDE + TAXA_BATERIA + [c for s in JANELAS_FINAIS for c in colunas_janela(s)]
+COLUNAS = ISOLADOS + [c for s in JANELAS_FINAIS for c in colunas_janela(s)]
 ESCOLHIDOS = ["Random Forest", "SVM"]  # os dois melhores do notebook 04
 MINIMO_TREINO = 8  # execuções para treinar no próprio dataset
 MAXIMO_RODADAS = 24  # acima disso, deixa uma repetição de fora por vez, e não uma execução
