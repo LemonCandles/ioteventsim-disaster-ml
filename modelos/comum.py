@@ -38,9 +38,6 @@ NOMES_CLASSES = {
     "post_disaster": "Pós-desastre",
 }
 NOMES_CURTOS = ["Normal", "Pré", "Desastre", "Pós"]  # na ordem de CLASSES, para figuras com muitos painéis
-# Fases da v1, com uma só execução: (início, fim, rótulo). Na v2 e na v3, cada execução tem a própria tabela.
-FASES = list(pd.read_csv(REPO / "cenarios/v1/configuracoes/run-01/phases.csv")[["start_s", "end_s", "label"]]
-             .itertuples(index=False, name=None))
 
 # Papéis dos sensores (coluna device_role, só para auditoria).
 PAPEIS = {
@@ -335,19 +332,6 @@ def aplicar_estilo():
         "lines.linewidth": 1.5,
         "legend.frameon": False,
     })
-
-
-def sombrear_fases(ax, rotular=True):
-    """Marca as quatro fases no eixo x (tempo relativo em segundos)."""
-    for inicio, fim, classe in FASES:
-        if classe in ("pre_disaster", "post_disaster"):
-            ax.axvspan(inicio, fim, color="#f1f0ec", zorder=0, lw=0)
-        if inicio:
-            ax.axvline(inicio, color="#b8b7b1", lw=0.8, zorder=1)
-        if rotular:
-            ax.text((inicio + fim) / 2, 1.01, NOMES_CLASSES[classe], transform=ax.get_xaxis_transform(),
-                    ha="center", va="bottom", fontsize=8.5, color=TEXTO_SEC)
-    ax.set_xlim(0, 1215)
 
 
 def desenhar_matriz(ax, real, prev, titulo, compacta=False):
