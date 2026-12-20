@@ -669,7 +669,7 @@ Cada pasta de coleta (`dataset/v*/coleta/run-XX/`) contém:
 | Arquivo | Gerado por | Conteúdo |
 |:--|:--|:--|
 | `logs/gw-*.csv` | `iot-gw` (um por gateway) | Cada consulta: tempos de envio e recebimento, medições e código de erro. |
-| `configuracao_sha256.txt` | `coletar_dados.py` | Resumo da configuração usada, para reconhecer uma coleta feita com outro cenário. |
+| `configuracao_sha256.txt` | `coletar_dados.py` | Resumo da configuração usada, do intervalo entre consultas e do aquecimento, para reconhecer uma coleta feita com outro cenário ou outros tempos. |
 | `t0_ns.txt` | `coletar_dados.py` | Instante Unix, em nanossegundos, imediatamente antes de iniciar o `ev-man`: a origem da rotulagem. |
 | `evman.log` | `ev-man` | Resposta a cada evento enviado (`2.01 Created`). |
 | `batch.log` | `iot-sim-batch` | Horário em que cada sensor recebeu um evento e esgotamentos de bateria. |

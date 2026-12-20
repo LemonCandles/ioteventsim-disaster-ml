@@ -213,10 +213,11 @@ class Versao(unittest.TestCase):
         self.addCleanup(temporaria.cleanup)
         self.pasta = Path(temporaria.name)
         self.configs, self.coletas = self.pasta / "configuracoes", self.pasta / "coleta"
+        self.configs.mkdir()
+        shutil.copy(REPO / "cenarios/v3/configuracoes/summary.json", self.configs)
         for nome in ("run-01", "run-06"):
             shutil.copytree(REPO / "cenarios/v3/configuracoes" / nome, self.configs / nome)
             gravar_coleta(self.configs / nome, self.coletas / nome)
-        shutil.copy(REPO / "cenarios/v3/configuracoes/summary.json", self.configs)
 
     def organizar(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -240,8 +241,17 @@ class Versao(unittest.TestCase):
 
     def test_configuracao_mudou_depois_da_coleta(self):
         trocar(self.configs / "run-01/phases.csv", "720", "690")
-        with self.assertRaisesRegex(SystemExit, "mudaram depois da coleta de run-01"):
+        with self.assertRaisesRegex(SystemExit, "mudaram depois da coleta de run-01\\."):
             self.organizar()
+
+    def test_tempos_da_coleta_mudaram(self):
+        for campo, antes in (("request_interval_ms", 5000), ("warmup_s", 120)):
+            with self.subTest(campo):
+                trocar(self.configs / "summary.json", f'"{campo}": {antes}', f'"{campo}": 60')
+                with self.assertRaisesRegex(SystemExit, "mudaram depois da coleta de run-01, run-06"):
+                    self.organizar()
+                trocar(self.configs / "summary.json", f'"{campo}": 60', f'"{campo}": {antes}')
+        self.assertTrue(self.organizar()[0])
 
     def test_falta_uma_coleta(self):
         shutil.rmtree(self.coletas / "run-01")

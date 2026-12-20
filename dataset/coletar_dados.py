@@ -28,7 +28,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 BIN = REPO / "iot-sim-main/.venv/bin"
 BATCH_SIZE = 8
-CONFIG_DIGEST = "configuracao_sha256.txt"  # resumo das configurações usadas em cada coleta
+CONFIG_DIGEST = "configuracao_sha256.txt"  # resumo do que definiu cada coleta
 PARTIAL = ".parcial"  # sufixo da pasta de uma execução ainda não terminada
 RUN_SPACING_S = 5  # entre o início de duas execuções do mesmo lote
 GATEWAY_SPACING_S = 2  # o nome do CSV do iot-gw usa o segundo atual
@@ -60,13 +60,21 @@ def files_digest(folder, paths):
     return digest.hexdigest()
 
 
+def collection_timing(configs):
+    """Intervalo entre consultas (ms) e aquecimento (s) da coleta, gravados no summary.json das configurações."""
+    summary = read_json(configs / "summary.json")
+    return summary["request_interval_ms"], summary["warmup_s"]
+
+
 def config_digest(config):
-    """Resumo de todos os arquivos da configuração de uma execução."""
-    return files_digest(config, sorted(path for path in config.rglob("*") if path.is_file()))
+    """Resumo do que define a coleta de uma execução: os arquivos dela, o intervalo entre consultas e o aquecimento."""
+    files = files_digest(config, sorted(path for path in config.rglob("*") if path.is_file()))
+    interval_ms, warmup_s = collection_timing(config.parent)
+    return hashlib.sha256(f"{files} {interval_ms} {warmup_s}".encode()).hexdigest()
 
 
 def check_same_configs(configs, raw):
-    """Recusa coletas feitas com outra configuração de mesmo nome: as fases delas seriam rotuladas errado."""
+    """Recusa coletas feitas com outra configuração de mesmo nome, que seriam rotuladas errado, ou com outros tempos."""
     def collected_with(config):
         path = raw / config.name / CONFIG_DIGEST
         return path.read_text(encoding="utf-8").strip() if path.exists() else None
@@ -74,8 +82,9 @@ def check_same_configs(configs, raw):
     changed = [config.name for config in configs
                if (raw / config.name).is_dir() and collected_with(config) != config_digest(config)]
     if changed:
-        raise SystemExit(f"As configurações mudaram depois da coleta de {', '.join(changed)}. Apague essas pastas em "
-                         f"{raw} para coletá-las de novo, ou gere as configurações que elas usaram.")
+        raise SystemExit("As configurações, o intervalo entre consultas ou o aquecimento mudaram depois da coleta de "
+                         f"{', '.join(changed)}. Apague essas pastas em {raw} para coletá-las de novo, ou volte às "
+                         "configurações que elas usaram.")
 
 
 def run_duration(config):
