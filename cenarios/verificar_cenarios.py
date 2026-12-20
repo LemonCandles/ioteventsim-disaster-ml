@@ -22,20 +22,22 @@ from iot_sim.model import DeviceConfig, EventConfig
 from ferramentas_cenarios import event_duration, read_json, role_problems
 
 
-def check_run(folder):
-    """Problemas encontrados em uma execução e as quantidades de sensores e eventos."""
-    problems = []
+def unknown_fields(where, content, fields):
+    """Campos que o simulador ignoraria em silêncio."""
+    extra = sorted(set(content) - set(fields))
+    if extra:
+        yield f"{where}: campos desconhecidos {extra}"
 
-    def unknown(where, content, fields):
-        extra = sorted(set(content) - set(fields))
-        if extra:
-            problems.append(f"{where}: campos desconhecidos {extra}")
 
-    uris, uuids = {}, []
+def check_devices(folder):
+    """Problemas dos sensores e o nome de cada um, pela URI, ou None se o simulador não conseguir ler algum."""
+    problems, uris, uuids = [], {}, []
     for path in sorted((folder / "devices").glob("*.json")):
-        config = read_json(path)
-        unknown(f"devices/{path.name}", config, DeviceConfig.model_fields)
-        device = DeviceConfig.from_file(str(path))
+        problems += unknown_fields(f"devices/{path.name}", read_json(path), DeviceConfig.model_fields)
+        try:
+            device = DeviceConfig.from_file(str(path))
+        except ValueError as error:  # inclui a recusa de um campo ausente ou com o tipo errado
+            return [*problems, f"devices/{path.name}: {' '.join(str(error).split())}"], None
         uris[f"coap://{device.server_host}:{device.server_port}/{'/'.join(device.resource_path)}"] = path.stem
         uuids.append(device.uuid)
     try:
@@ -44,46 +46,76 @@ def check_run(folder):
         problems.append(f"devices: {error}")
     if len(set(uuids)) != len(uuids):
         problems.append("devices: há UUIDs repetidos")
+    return problems, uris
 
-    schedule = read_json(folder / "schedule.json")
-    message = io.StringIO()
+
+def cut_transients(events):
+    """Pares de eventos seguidos de um sensor em que o segundo chega antes de o primeiro, transient, terminar.
+
+    Um evento novo cancela a volta de um transient, e o sensor nunca retornaria ao estado anterior.
+    """
+    ordered = sorted(events, key=lambda item: item["time_ms"])
+    for current, following in zip(ordered, ordered[1:]):
+        event = current["event"]
+        if (event.get("event_type") == "transient"
+                and current["time_ms"] + 1000 * event_duration(event) > following["time_ms"]):
+            yield event["event_name"], following["event"]["event_name"]
+
+
+def check_schedule(folder, uris):
+    """Problemas do agendamento e os eventos de cada sensor, pela URI, ou None se não der para usá-lo."""
+    problems, events_of, message = [], defaultdict(list), io.StringIO()
     try:
         with contextlib.redirect_stdout(message):  # o carregador do simulador imprime o erro e encerra
             load_schedule(str(folder / "schedule.json"))
     except SystemExit:
-        problems.append(f"schedule.json: {message.getvalue().strip()}")
-    by_device = defaultdict(list)
+        return [f"schedule.json: {' '.join(message.getvalue().split())}"], None
+    schedule = read_json(folder / "schedule.json")
+    # O carregador aceita os dois casos: o primeiro só falharia na coleta, e o nome é usado pelo projeto.
+    if not all(isinstance(item["time_ms"], (int, float)) and item["event"].get("event_name") for item in schedule):
+        return ["schedule.json: há um evento sem event_name ou com time_ms que não é um número"], None
     for item in schedule:
-        unknown("schedule.json", item, ("time_ms", "device", "event"))
-        unknown(f"schedule.json, {item['event'].get('event_name')}", item["event"], EventConfig.model_fields)
+        problems += unknown_fields("schedule.json", item, ("time_ms", "device", "event"))
+        problems += unknown_fields(f"schedule.json, {item['event']['event_name']}", item["event"],
+                                   EventConfig.model_fields)
         if item["device"] not in uris:
             problems.append(f"schedule.json: destino desconhecido {item['device']}")
-        by_device[item["device"]].append(item)
-    for uri, items in by_device.items():
-        items.sort(key=lambda i: i["time_ms"])
-        for current, following in zip(items, items[1:]):
-            event = current["event"]
-            # Um evento novo cancela a volta de um transient, e o sensor nunca retornaria ao estado anterior.
-            if (event.get("event_type") == "transient"
-                    and current["time_ms"] + 1000 * event_duration(event) > following["time_ms"]):
-                problems.append(f"{uris.get(uri, uri)}: {following['event']['event_name']} interrompe "
-                                f"{event['event_name']}")
+        events_of[item["device"]].append(item)
+    for uri, events in events_of.items():
+        problems += [f"{uris.get(uri, uri)}: {following} interrompe {name}"
+                     for name, following in cut_transients(events)]
+    return problems, events_of
 
+
+def check_project_rules(folder, uris, events_of):
+    """Problemas das listas dos gateways, dos papéis e da tabela de fases, que são deste projeto."""
     listed = [uri for path in sorted(folder.glob("devices-*.json")) for uri in read_json(path)["devices"]]
     if sorted(listed) != sorted(uris):
-        problems.append("devices-*.json: as listas dos gateways não correspondem aos sensores")
+        yield "devices-*.json: as listas dos gateways não correspondem aos sensores"
     roles = read_json(folder / "roles.json")
     if set(roles) != set(uris.values()):
-        problems.append("roles.json: não corresponde aos sensores")
+        yield "roles.json: não corresponde aos sensores"
     for uri, device_id in uris.items():
-        events = [item["event"]["event_name"] for item in by_device[uri]]
-        problems += [f"{device_id}: {problem}" for problem in role_problems(roles.get(device_id), events)]
+        events = [item["event"]["event_name"] for item in sorted(events_of[uri], key=lambda item: item["time_ms"])]
+        for problem in role_problems(roles.get(device_id), events):
+            yield f"{device_id}: {problem}"
     with (folder / "phases.csv").open(encoding="utf-8", newline="") as stream:
         phases = list(csv.DictReader(stream))
-    limits = [0.0] + [float(p["end_s"]) for p in phases]
-    if [float(p["start_s"]) for p in phases] != limits[:-1]:
-        problems.append("phases.csv: fases com lacunas ou sobreposições")
-    return problems, len(uris), len(schedule)
+    limits = [0.0] + [float(phase["end_s"]) for phase in phases]
+    if [float(phase["start_s"]) for phase in phases] != limits[:-1]:
+        yield "phases.csv: fases com lacunas ou sobreposições"
+
+
+def check_config(folder):
+    """Problemas encontrados na configuração de uma execução e as quantidades de sensores e eventos."""
+    problems, uris = check_devices(folder)
+    if uris is None:  # sem os sensores, o resto só repetiria o mesmo problema
+        return problems, 0, 0
+    schedule_problems, events_of = check_schedule(folder, uris)
+    if events_of is None:
+        return problems + schedule_problems, len(uris), 0
+    problems += [*schedule_problems, *check_project_rules(folder, uris, events_of)]
+    return problems, len(uris), sum(map(len, events_of.values()))
 
 
 def main():
@@ -94,7 +126,7 @@ def main():
         raise SystemExit(f"Nenhuma execução em {sys.argv[1]}.")
     failed, devices, events = 0, 0, 0
     for folder in folders:
-        problems, n_devices, n_events = check_run(folder)
+        problems, n_devices, n_events = check_config(folder)
         devices, events, failed = devices + n_devices, events + n_events, failed + bool(problems)
         for problem in problems:
             print(f"{folder.name}: {problem}", file=sys.stderr)
