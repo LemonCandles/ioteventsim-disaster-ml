@@ -77,6 +77,7 @@ ioteventsim-disaster-ml/
 ├── dataset/
 │   ├── coletar_dados.py     executa as simulações
 │   ├── organizar_dados.py   rotula e confere as coletas
+│   ├── dataset_proprio.py   prepara um cenário próprio
 │   └── v3/ v3_ineditas/     dataset.csv e execucao.json
 ├── modelos/
 │   ├── 01 a 06 (.ipynb)     análises e modelos
