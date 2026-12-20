@@ -56,9 +56,9 @@ def run_module(module, *arguments, **options):
     run(sys.executable, "-m", module, *arguments, cwd=REPO, **options)
 
 
-def run_in_models(*command, **options):
-    """Executa um comando no ambiente dos notebooks (modelos/pyproject.toml), que o uv cria ou atualiza."""
-    run("uv", "run", "--locked", "--project", REPO / "modelos", *command, **options)
+def run_with_uv(*command, **options):
+    """Executa um comando no ambiente dos notebooks (pyproject.toml, na raiz), que o uv cria ou atualiza."""
+    run("uv", "run", "--locked", "--project", REPO, *command, **options)
 
 
 def simulador():
@@ -173,7 +173,7 @@ def modelos(numbers=()):
     for notebook in sorted((REPO / "modelos").glob("0*.ipynb")):
         if not numbers or notebook.name[:2] in numbers:
             print(f"Executando {notebook.name}")
-            run_in_models("jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
+            run_with_uv("jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
                           "--ExecutePreprocessor.timeout=28800", notebook)
 
 
@@ -186,7 +186,7 @@ def resultados():
 
 def testes():
     """Testes automáticos do projeto, no ambiente dos notebooks. Não coletam nada nem usam os datasets publicados."""
-    run_in_models("python", "-m", "unittest", "discover", "--start-directory", "testes", "--pattern", "testar_*.py",
+    run_with_uv("python", "-m", "unittest", "discover", "--start-directory", "testes", "--pattern", "testar_*.py",
                   cwd=REPO, env={**os.environ, "PYTHONPATH": os.pathsep.join(map(str, (REPO, REPO / "modelos")))})
 
 
@@ -240,7 +240,7 @@ def avaliar(args):
     if not (folder / "configuracoes/summary.json").is_file():
         raise SystemExit(f"Falta {folder / 'configuracoes/summary.json'}, gravado pela etapa dataset.")
     check_version("v3")
-    run_in_models("python", REPO / "modelos/avaliar_dataset.py", folder)
+    run_with_uv("python", REPO / "modelos/avaliar_dataset.py", folder)
 
 
 def per_version(stage, versions_of_all=VERSIONS):

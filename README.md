@@ -69,6 +69,7 @@ A v1 e a v2, usadas nos primeiros notebooks, não estão no repositório: os com
 ```text
 ioteventsim-disaster-ml/
 ├── reproduzir.py            executa cada etapa do trabalho
+├── pyproject.toml, uv.lock  ambiente dos notebooks e dos testes
 ├── cenarios/
 │   ├── modelos/             sensor normal e eventos, no formato do simulador
 │   ├── v1/                  configuração escrita à mão
@@ -93,7 +94,7 @@ O simulador fica em `iot-sim-main/`, baixado na instalação, e não faz parte d
 
 | Para | É preciso |
 |:--|:--|
-| Executar os notebooks e os testes | [uv](https://docs.astral.sh/uv/), que instala o Python 3.13 e as bibliotecas nas versões de `modelos/uv.lock` |
+| Executar os notebooks e os testes | [uv](https://docs.astral.sh/uv/), que instala o Python 3.13 e as bibliotecas nas versões de `uv.lock` |
 | Organizar as coletas | Python 3.12 ou mais recente |
 | Instalar o simulador | `git` e `uv` |
 | Gerar cenários | Python 3.12 ou mais recente, o simulador, `jq` e `bc` |

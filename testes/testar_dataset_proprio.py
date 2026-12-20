@@ -200,15 +200,15 @@ class Etapas(NaPasta):
             self.rodar("cenarios", "v1", run_module=None)
 
     def test_modelos_conferem_os_datasets_e_rodam_em_ordem(self):
-        chamadas = self.rodar("modelos", "06", "04", check_version=None, run_in_models=None)
+        chamadas = self.rodar("modelos", "06", "04", check_version=None, run_with_uv=None)
         self.assertEqual(len(chamadas["check_version"]), 4)
-        self.assertEqual([chamada.args[-1].name[:2] for chamada in chamadas["run_in_models"]], ["04", "06"])
+        self.assertEqual([chamada.args[-1].name[:2] for chamada in chamadas["run_with_uv"]], ["04", "06"])
 
     def test_avaliar_exige_o_dataset_e_os_cenarios(self):
         with self.assertRaisesRegex(SystemExit, "não tem um dataset pronto"):
-            self.rodar("avaliar", self.novo, run_in_models=None)
+            self.rodar("avaliar", self.novo, run_with_uv=None)
         with self.assertRaisesRegex(SystemExit, "Falta .*summary.json"):
-            self.rodar("avaliar", self.novo, check_dataset=None, run_in_models=None)
+            self.rodar("avaliar", self.novo, check_dataset=None, run_with_uv=None)
 
 
 if __name__ == "__main__":

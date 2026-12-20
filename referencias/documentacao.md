@@ -888,7 +888,7 @@ A perda do dataset inteiro no desastre (20%) é menor que a da tabela porque inc
 
 ### 9.1 Notebooks e módulos
 
-Tudo fica em `modelos/`.
+Tudo fica em `modelos/`, menos o ambiente dos notebooks e dos testes, que fica na raiz: `pyproject.toml` (bibliotecas), `uv.lock` (versões exatas) e `.python-version` (versão do Python), no mesmo formato do simulador.
 
 | Arquivo ou pasta | Para que serve |
 |:--|:--|
@@ -899,7 +899,6 @@ Tudo fica em `modelos/`.
 | `05_composicao_estados.ipynb` | Os sete modelos e uma regra de limiares na v3, em que variam os estados de cada execução: treino na v2 e teste na v3, execução nova e composição nova; tempo até reconhecer cada fase, resultados por composição, estados inexistentes, alarmes falsos, intensidade e evolução das fases. |
 | `06_janelas_temporais.ipynb` | Tamanho das janelas na v3: janelas únicas de 15 a 300 s, combinações de uma curta com uma longa e medidas de mudança (média recente menos a anterior); F1, reação no primeiro minuto da fase, estabilidade das previsões, desempenho por classe e avaliação da configuração vencedora em 40 execuções inéditas (seção 3.5). |
 | `comum.py` | Leitura das versões do dataset, grupos de atributos, estilo dos gráficos, treino por rodadas com os resultados guardados (`prever_rodadas`), intervalos de confiança (`intervalos_f1`), recorte das transições (`recorte_transicoes`), matriz de confusão (`desenhar_matriz`) e conferência dos atributos (`conferir_atributos`). |
-| `pyproject.toml`, `uv.lock` e `.python-version` | Ambiente dos notebooks, no mesmo formato do simulador: bibliotecas, versões exatas e versão do Python. |
 | `avaliar_dataset.py` | Testa os modelos em um dataset próprio (seção 9.10). |
 | `classificadores.py` | Os sete modelos e a regra de limiares, com os mesmos hiperparâmetros e preparo nos notebooks 02 a 06 e no `avaliar_dataset.py`. |
 | `deteccao.py` | Tempo até reconhecer cada fase e alarmes falsos por hora (seção 9.3). |
