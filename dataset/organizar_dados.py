@@ -238,13 +238,20 @@ def battery_rate(history, sent_ns, charge):
 
 def read_plan(config):
     phases_path, phases = load_phases(config)
-    return Plan(phases_path, phases, load_topology(config), *load_schedule(config))
+    schedule, events_by_uri = load_schedule(config)
+    return Plan(phases_path=phases_path, phases=phases, topology=load_topology(config), schedule=schedule,
+                events_by_uri=events_by_uri)
 
 
 def read_records(raw, topology):
     t0_ns = read_t0(raw)
-    return Records(t0_ns, *read_gateway_csvs(raw, topology), *read_evman(raw), *read_batch(raw, t0_ns),
-                   *read_gateway_failures(raw))
+    gateway_files, rows = read_gateway_csvs(raw, topology)
+    accepted, send_failures, other_messages = read_evman(raw)
+    received, depletions = read_batch(raw, t0_ns)
+    failures_by_type, failures_by_uri = read_gateway_failures(raw)
+    return Records(t0_ns=t0_ns, gateway_files=gateway_files, rows=rows, accepted=accepted, send_failures=send_failures,
+                   other_messages=other_messages, received=received, depletions=depletions,
+                   failures_by_type=failures_by_type, failures_by_uri=failures_by_uri)
 
 
 def build_rows(plan, records, run_id, scenario_id):
