@@ -29,5 +29,5 @@ dataset/v1/
 dataset/v2/
 dataset/*/coleta/
 
-# Treinos já feitos dos notebooks 04 a 06, para retomar uma execução interrompida
+# Treinos já feitos dos notebooks 02 a 06, para retomar uma execução interrompida
 modelos/.previsoes/
