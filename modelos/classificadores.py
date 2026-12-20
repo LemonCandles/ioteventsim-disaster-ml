@@ -130,8 +130,8 @@ def montar(modelo):
     return Pipeline([p for p in passos if not (isinstance(modelo, RegraLimiares) and p[0] == "padronizacao")])
 
 
-def prever(modelo, treino, colunas, rodadas, teste=None):
+def prever(modelo, treino, colunas, rodadas, teste=None, notas=False):
     """Treina e prevê cada rodada (``comum.prever_rodadas``). Só os modelos de um núcleo têm rodadas em paralelo."""
     ocupa_tudo = any(type(modelo) is type(MODELOS[nome]) for nome in USAM_TODOS_OS_NUCLEOS)
     return prever_rodadas(montar(modelo), treino[colunas], treino["y"], rodadas,
-                          None if teste is None else teste[colunas], paralelo=1 if ocupa_tudo else 4)
+                          None if teste is None else teste[colunas], paralelo=1 if ocupa_tudo else 4, notas=notas)

@@ -163,6 +163,18 @@ def treino():
     def test_bibliotecas_sao_aceitas(self):
         self.codigo("import numpy as np\nfrom functools import cache\n\ndef treino():\n    return np.mean, cache\n")
 
+    def test_notas_e_previsoes_saem_do_mesmo_treino(self):
+        dados = consultas().dropna().reset_index(drop=True)
+        dados["y"] = np.where(dados["temperature"] > 30, "disaster", "normal")
+        rodadas = [(np.arange(60), np.arange(60, len(dados))), (np.arange(60, len(dados)), np.arange(60))]
+        modelo = MODELOS["Árvore de Decisão"]
+        previstas = prever(modelo, dados, ["temperature", "latency_ms"], rodadas)
+        notas = prever(modelo, dados, ["temperature", "latency_ms"], rodadas, notas=True)
+        self.assertEqual(len(list(comum.GUARDADOS.glob("*.joblib"))), 1)
+        pd.testing.assert_series_equal(notas["previsto"], previstas)
+        self.assertEqual(list(notas.columns), ["disaster", "normal", "previsto"])
+        self.assertEqual(list(notas.index), list(dados.index))
+        np.testing.assert_allclose(notas[["disaster", "normal"]].sum(axis=1), 1)
 
     def test_codigo_de_um_modelo_do_projeto(self):
         def previsao(regra, X):

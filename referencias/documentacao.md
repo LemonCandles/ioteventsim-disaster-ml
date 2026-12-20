@@ -641,7 +641,7 @@ Ficam de fora:
 | `device_role`, `latitude` e `longitude` | Os sensores afetados são escolhidos pela posição |
 | `drop_percentage` e as taxas de descarga dos JSONs | São parâmetros da simulação, e não medições |
 
-A função `prever_rodadas`, em `modelos/comum.py`, que faz os treinos e as previsões dos notebooks 04 a 06 e do `avaliar_dataset.py`, para se receber uma coluna que não seja observável (`conferir_atributos`).
+A função `prever_rodadas`, em `modelos/comum.py`, que faz os treinos e as previsões dos notebooks 02 a 06 e do `avaliar_dataset.py`, para se receber uma coluna que não seja observável (`conferir_atributos`).
 
 Treino e teste são separados por execuções inteiras; a divisão aleatória de linhas aparece nos notebooks 02 e 03 só para comparação. A imputação e a padronização são ajustadas só no treino. A v1 tem uma única execução e, por isso, é avaliada entre gateways; ela serviu para verificar a geração dos dados, e não a generalização.
 
@@ -1055,7 +1055,7 @@ O `uv` cria o ambiente na primeira vez. Cada notebook confere o resultado gravad
 | 05 | 50 min (estimativa) |
 | 06 | 5 h (estimativa) |
 
-Os notebooks 04, 05 e 06 guardam cada treino em `modelos/.previsoes/`, fora do git (`guardar` e `prever_rodadas`, em `comum.py`). Uma execução interrompida continua de onde parou, e mudar só um gráfico, uma tabela ou um texto não treina nada de novo. Se os dados, os atributos, o modelo, a divisão, o código do treino ou a versão das bibliotecas mudarem, o treino é refeito. O código do treino inclui as funções e classes de `modelos/` que ele usa; comentários e formatação não contam. Cada arquivo tem também a nota de cada classe, para análises futuras. Para forçar tudo do zero, apague a pasta.
+Os notebooks 02 a 06 guardam os treinos em `modelos/.previsoes/`, fora do git (`guardar` e `prever_rodadas`, em `comum.py`). Uma execução interrompida continua de onde parou, e mudar só um gráfico, uma tabela ou um texto não treina nada de novo. Se os dados, os atributos, o modelo, a divisão, o código do treino ou a versão das bibliotecas mudarem, o treino é refeito. O código do treino inclui as funções e classes de `modelos/` que ele usa; comentários e formatação não contam. Para nada escapar, o treino precisa chamar essas funções pelo nome; as formas que esconderiam uma mudança (`modulo.funcao`, `functools.partial`, `functools.cache`) são recusadas com erro. Cada arquivo tem também a nota de cada classe, para análises futuras. Para forçar tudo do zero, apague a pasta.
 
 ### 9.10 Avaliar um dataset próprio
 

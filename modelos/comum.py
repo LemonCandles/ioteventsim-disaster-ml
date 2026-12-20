@@ -55,12 +55,6 @@ ORDEM_PAPEIS = list(PAPEIS.values())
 SENSORES = ["temperature", "pressure"]
 BATERIA = ["battery"]
 REDE = ["latency_ms", "available", "drop_rate"]
-CONJUNTOS = {
-    "Sensores": SENSORES,
-    "Sensores + bateria": SENSORES + BATERIA,
-    "Sensores + rede": SENSORES + REDE,
-    "Sensores + rede + bateria": SENSORES + REDE + BATERIA,
-}
 # Alternativa ao nível de bateria: taxa de descarga observada nos últimos 60 s ou mais.
 TAXA_BATERIA = ["battery_rate_pp_min"]
 
@@ -231,12 +225,12 @@ def guardar(calcular, *chave):
     return joblib.load(arquivo)
 
 
-def prever_rodadas(modelo, X, y, rodadas, X_teste=None, paralelo=1):
+def prever_rodadas(modelo, X, y, rodadas, X_teste=None, paralelo=1, notas=False):
     """Treina e prevê em cada rodada e reúne as previsões, na ordem das linhas.
 
     ``rodadas`` traz pares de posições (treino, teste). As de teste se referem a ``X_teste`` ou, sem ele, a ``X``. O
-    arquivo guardado tem também a nota de cada classe (probabilidade ou função de decisão), para análises futuras sem
-    treinar de novo. ``X`` só pode ter atributos observáveis (``conferir_atributos``).
+    arquivo guardado tem também a nota de cada classe (probabilidade ou função de decisão); com ``notas``, o resultado é
+    a tabela com elas e a coluna ``previsto``. ``X`` só pode ter atributos observáveis (``conferir_atributos``).
     """
     conferir_atributos(X.columns)
     rodadas = [(np.asarray(treino), np.asarray(teste)) for treino, teste in rodadas]
@@ -244,14 +238,16 @@ def prever_rodadas(modelo, X, y, rodadas, X_teste=None, paralelo=1):
 
     def rodada(treino, teste):
         ajustado, alvo = clone(modelo).fit(X.iloc[treino], y.iloc[treino]), destino.iloc[teste]
-        notas = ajustado.predict_proba(alvo) if hasattr(ajustado, "predict_proba") else ajustado.decision_function(alvo)
-        return pd.DataFrame(notas, index=alvo.index, columns=ajustado.classes_, dtype="float32").assign(
+        valores = (ajustado.predict_proba(alvo) if hasattr(ajustado, "predict_proba")
+                   else ajustado.decision_function(alvo))
+        return pd.DataFrame(valores, index=alvo.index, columns=ajustado.classes_, dtype="float32").assign(
             previsto=ajustado.predict(alvo))
 
     def calcular():
         return pd.concat(Parallel(n_jobs=paralelo, prefer="threads")(delayed(rodada)(*r) for r in rodadas)).sort_index()
 
-    return guardar(calcular, "previsões", modelo, X, y, rodadas, X_teste)["previsto"]
+    tabela = guardar(calcular, "previsões", modelo, X, y, rodadas, X_teste)
+    return tabela if notas else tabela["previsto"]
 
 
 def _f1_macro(confusao, usadas):
