@@ -10,7 +10,8 @@ os sensores do mesmo gateway. Nenhuma informação posterior à decisão é usad
 import numpy as np
 import pandas as pd
 
-from comum import carregar_dados, ler_registro, ler_resumo, nome_execucao
+from comum import (MUDANCA_GATEWAY, MUDANCA_SENSOR, POR_GATEWAY, POR_SENSOR, carregar_dados, ler_registro, ler_resumo,
+                   nome_execucao)
 
 JANELAS_FINAIS = (60,)  # janelas, em segundos, da configuração recomendada; usadas por avaliar_dataset.py
 TIMEOUT_S = 15  # DEVICE_TIMEOUT do iot-gw (iot-sim-main/src/iot_sim/gw.py)
@@ -19,12 +20,6 @@ TIMEOUT_S = 15  # DEVICE_TIMEOUT do iot-gw (iot-sim-main/src/iot_sim/gw.py)
 JANELA_SENSORES = ["temp_media_60s", "gw_temp_media_60s", "gw_temp_max_60s"]
 JANELA_REDE = ["latencia_media_60s", "disponibilidade_60s", "gw_latencia_mediana_60s", "gw_falhas_60s"]
 JANELA_BATERIA = ["gw_taxa_bateria_media_60s"]
-
-POR_SENSOR = {"temp_media": ("temperature", "mean"), "latencia_media": ("latency_ms", "mean"),
-              "disponibilidade": ("available", "mean")}
-POR_GATEWAY = {"gw_temp_media": ("temperature", "mean"), "gw_temp_max": ("temperature", "max"),
-               "gw_latencia_mediana": ("latency_ms", "median"), "gw_falhas": ("falha", "mean"),
-               "gw_taxa_bateria_media": ("battery_rate_pp_min", "mean")}
 
 
 def colunas_janela(segundos):
@@ -46,11 +41,6 @@ def _rolar(grupo, calculos, segundos):
     valores = {f"{nome}_{segundos}s": getattr(janela[coluna], funcao)().to_numpy()
                for nome, (coluna, funcao) in calculos.items()}
     return pd.DataFrame(valores, index=ordenado.index)
-
-
-# Medidas de mudança: média na janela recente (t - s, t] menos a média na janela anterior (t - 2s, t - s].
-MUDANCA_SENSOR = {"mudanca_temp": "temperature", "mudanca_latencia": "latency_ms"}
-MUDANCA_GATEWAY = {"gw_mudanca_temp": "temperature", "gw_mudanca_latencia": "latency_ms", "gw_mudanca_falhas": "falha"}
 
 
 def colunas_mudanca(segundos):

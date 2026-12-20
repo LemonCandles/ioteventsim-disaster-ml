@@ -55,6 +55,15 @@ REDE = ["latency_ms", "available", "drop_rate"]
 # Alternativa ao nível de bateria: taxa de descarga observada nos últimos 60 s ou mais.
 TAXA_BATERIA = ["battery_rate_pp_min"]
 ISOLADOS = SENSORES + REDE + TAXA_BATERIA  # tudo o que uma consulta traz sozinha, sem janelas
+# Atributos de janela, calculados em janelas.py: a coluna de origem e o cálculo de cada um. O tamanho completa o nome.
+POR_SENSOR = {"temp_media": ("temperature", "mean"), "latencia_media": ("latency_ms", "mean"),
+              "disponibilidade": ("available", "mean")}
+POR_GATEWAY = {"gw_temp_media": ("temperature", "mean"), "gw_temp_max": ("temperature", "max"),
+               "gw_latencia_mediana": ("latency_ms", "median"), "gw_falhas": ("falha", "mean"),
+               "gw_taxa_bateria_media": ("battery_rate_pp_min", "mean")}
+# Medidas de mudança: média na janela recente (t - s, t] menos a média na janela anterior (t - 2s, t - s].
+MUDANCA_SENSOR = {"mudanca_temp": "temperature", "mudanca_latencia": "latency_ms"}
+MUDANCA_GATEWAY = {"gw_mudanca_temp": "temperature", "gw_mudanca_latencia": "latency_ms", "gw_mudanca_falhas": "falha"}
 
 # Paleta categórica de referência (validada para daltonismo nos quatro primeiros slots adjacentes).
 SUPERFICIE = "#fcfcfb"
@@ -100,10 +109,11 @@ def ler_registro(versao):
 def conferir_atributos(colunas):
     """Para se houver um atributo que um gateway real não teria, como tempo, evento, papel, identificador ou composição.
 
-    Valem as medições da consulta e as janelas, que têm o tamanho no fim do nome (``gw_falhas_60s``).
+    Valem as medições da consulta e os atributos de janela, que têm o tamanho no fim do nome (``gw_falhas_60s``).
     """
     observaveis = {*SENSORES, *BATERIA, *REDE, *TAXA_BATERIA}
-    proibidos = [c for c in colunas if c not in observaveis and not re.fullmatch(r"[a-z_]+_\d+s", c)]
+    de_janela = "|".join([*POR_SENSOR, *POR_GATEWAY, *MUDANCA_SENSOR, *MUDANCA_GATEWAY])
+    proibidos = [c for c in colunas if c not in observaveis and not re.fullmatch(rf"({de_janela})_\d+s", c)]
     if proibidos:
         raise ValueError(f"Atributos que um gateway real não teria: {', '.join(proibidos)}")
 

@@ -80,7 +80,8 @@ class Atributos(unittest.TestCase):
 
     def test_proibidos(self):
         for coluna in ("elapsed_s", "event_name", "device_role", "device_id", "run", "composition", "intensity",
-                       "ordem_fase", "desde_inicio_s", "label", "in_transition", "latitude"):
+                       "ordem_fase", "desde_inicio_s", "label", "in_transition", "latitude", "intensity_60s",
+                       "gw_falhas", "gw_falhas_60", "elapsed_s_60s"):
             with self.subTest(coluna), self.assertRaisesRegex(ValueError, coluna):
                 conferir_atributos(["temperature", coluna])
 
