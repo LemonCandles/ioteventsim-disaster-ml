@@ -8,9 +8,10 @@ import hashlib
 import json
 import re
 import sys
+from functools import partial
 from importlib.metadata import version
 from pathlib import Path
-from types import CodeType, FunctionType
+from types import CodeType, FunctionType, ModuleType
 
 import joblib
 import matplotlib as mpl
@@ -145,11 +146,23 @@ def _resumir(valor, resumo):
 
 
 def _do_projeto(objeto):
-    """Função ou classe definida em ``modelos/`` ou no próprio notebook, e não em uma biblioteca."""
-    if not isinstance(objeto, (FunctionType, type)):
+    """Função, classe ou módulo de ``modelos/`` ou do próprio notebook, e não de uma biblioteca."""
+    if not isinstance(objeto, (FunctionType, type, ModuleType)):
         return False
-    arquivo = getattr(sys.modules.get(objeto.__module__), "__file__", None)
-    return objeto.__module__ == "__main__" or (arquivo is not None and Path(arquivo).resolve().parent == PASTA)
+    modulo = objeto if isinstance(objeto, ModuleType) else sys.modules.get(objeto.__module__)
+    arquivo = getattr(modulo, "__file__", None)
+    return (getattr(modulo, "__name__", None) == "__main__"
+            or (arquivo is not None and Path(arquivo).resolve().parent == PASTA))
+
+
+def _recusar_codigo_escondido(nome, valor):
+    """Para se ``valor`` levar a um código que a chave não veria: uma mudança nele reaproveitaria um treino antigo."""
+    if isinstance(valor, ModuleType) and _do_projeto(valor):
+        raise TypeError(f"O treino usa o módulo {valor.__name__}. Importe o que ele usa pelo nome: "
+                        f"from {valor.__name__} import ...")
+    if isinstance(valor, partial) or not isinstance(valor, FunctionType) and _do_projeto(
+            getattr(valor, "__wrapped__", None)):
+        raise TypeError(f"O treino usa {nome}, que esconde a função que executa (partial ou cache). Use def.")
 
 
 def _instrucoes(codigo):
@@ -170,20 +183,27 @@ def _codigo(objeto, vistos=None):
 
     Vem do código já carregado, e não do arquivo: comentários, formatação e o texto das docstrings não contam, e editar
     um arquivo durante uma execução longa não troca a chave. Entram também as constantes globais usadas. Os valores
-    recebidos de fora da função, como os dados, ficam por conta de quem chama ``guardar``.
+    recebidos de fora da função, como os dados, ficam por conta de quem chama ``guardar``. Para nada ficar de fora, o
+    treino precisa chamar o código do projeto pelo nome: outras formas são recusadas com ``TypeError``.
     """
     vistos = set() if vistos is None else vistos
     if objeto in vistos:
         return []
     vistos.add(objeto)
     if isinstance(objeto, type):
-        return [[nome, _codigo(valor, vistos)] for nome, valor in sorted(vars(objeto).items())
-                if isinstance(valor, FunctionType)]
+        partes = [_codigo(base, vistos) for base in objeto.__bases__ if _do_projeto(base)]
+        for nome, valor in sorted(vars(objeto).items()):
+            # Métodos comuns, estáticos e de classe e propriedades.
+            for funcao in (valor, *(getattr(valor, parte, None) for parte in ("__func__", "fget", "fset"))):
+                if isinstance(funcao, FunctionType):
+                    partes.append([nome, _codigo(funcao, vistos)])
+        return partes
     partes, nomes = _instrucoes(objeto.__code__)
     partes.append(repr((objeto.__defaults__, objeto.__kwdefaults__)))
     internas = dict(zip(objeto.__code__.co_freevars, (celula.cell_contents for celula in objeto.__closure__ or ())))
     for nome in sorted({*nomes, *internas}):
         valor = internas.get(nome, objeto.__globals__.get(nome))
+        _recusar_codigo_escondido(nome, valor)
         if _do_projeto(valor):
             partes.append([nome, _codigo(valor, vistos)])
         elif nome not in internas and isinstance(valor, (str, int, float, list, tuple, dict)):

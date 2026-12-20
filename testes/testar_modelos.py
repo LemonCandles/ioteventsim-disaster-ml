@@ -136,6 +136,34 @@ def treino():
                 self.assertEqual(self.guardados(troca), quantidade)
         self.assertEqual(self.guardados(chave=("b",)), len(casos) + 2)
 
+    def codigo(self, texto):
+        """O que entra na chave para a função ``treino`` de uma célula."""
+        celula = {"__name__": "__main__"}
+        exec(texto, celula)
+        return repr(comum._codigo(celula["treino"]))
+
+    def test_codigo_de_classes(self):
+        """Métodos estáticos e de classe, propriedades e classes herdadas também entram na chave."""
+        for decorador in ("@staticmethod", "@classmethod", "@property", ""):
+            with self.subTest(decorador or "classe herdada"):
+                texto = (f"class Base:\n    {decorador or 'pass'}\n    def valor(*partes):\n        return 1\n\n"
+                         "class Filha(Base):\n    pass\n\ndef treino():\n    return Filha().valor\n")
+                self.assertEqual(self.codigo(texto), self.codigo(texto))
+                self.assertNotEqual(self.codigo(texto), self.codigo(texto.replace("return 1", "return 2")))
+
+    def test_formas_que_a_chave_nao_veria_sao_recusadas(self):
+        auxiliar = "def auxiliar(x=1):\n    return x\n\n"
+        casos = {"partial": f"from functools import partial\n{auxiliar}outra = partial(auxiliar, 2)\n",
+                 "cache": f"from functools import cache\n{auxiliar}outra = cache(auxiliar)\n",
+                 "from comum import": "import comum\nimport comum as outra\n"}
+        for mensagem, texto in casos.items():
+            with self.subTest(mensagem), self.assertRaisesRegex(TypeError, mensagem):
+                self.codigo(f"{texto}\ndef treino():\n    return outra\n")
+
+    def test_bibliotecas_sao_aceitas(self):
+        self.codigo("import numpy as np\nfrom functools import cache\n\ndef treino():\n    return np.mean, cache\n")
+
+
     def test_codigo_de_um_modelo_do_projeto(self):
         def previsao(regra, X):
             return X
