@@ -1,5 +1,6 @@
 """Atributos, janelas e medidas dos notebooks, comparados com contas feitas de outro jeito ou à mão."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -15,8 +16,9 @@ from sklearn.metrics import f1_score
 import comum
 from classificadores import COLUNAS_REGRA, MODELOS, REGRA, montar, prever
 from comum import CLASSES, conferir_atributos, intervalos_f1
-from deteccao import alarmes_falsos, atrasos, resumir_atrasos
-from janelas import TIMEOUT_S, adicionar_atributos_janela, colunas_janela, colunas_mudanca, instante_decisao
+from deteccao import alarmes_falsos, atrasos, atrasos_por_fase, medir_deteccao, resumir_atrasos
+from janelas import (TIMEOUT_S, adicionar_atributos_janela, carregar_com_janelas, carregar_com_roteiro, colunas_janela,
+                     colunas_mudanca, instante_decisao)
 
 NS = 1_000_000_000
 
@@ -72,6 +74,96 @@ class Janelas(unittest.TestCase):
         antes, depois = (adicionar_atributos_janela(d, (30, 120), (60,)).loc[~futuro, colunas] for d in (dados, outros))
         self.assertTrue(0 < futuro.sum() < len(dados))
         pd.testing.assert_frame_equal(antes, depois)
+
+
+class Carregamento(unittest.TestCase):
+    """Leitura de um dataset inventado: duas execuções de 300 s, com a volta ao normal na primeira."""
+
+    FASES = {"run-01-7": [["normal", 0, 100], ["pre_disaster", 100, 200], ["normal", 200, 300]],
+             "run-02-8": [["disaster", 0, 150], ["post_disaster", 150, 300]]}
+    ROTEIRO = [{"run": "run-01", "composition": "alerta", "repetition": 1, "intensity": 0.9, "intensity_level": "low"},
+               {"run": "run-02", "composition": "crise", "repetition": 2, "intensity": 1.2, "intensity_level": "high"}]
+
+    def setUp(self):
+        temporaria = tempfile.TemporaryDirectory()
+        self.addCleanup(temporaria.cleanup)
+        self.pasta = Path(temporaria.name)
+        for nome, valor in (("REPO", self.pasta), ("DATASETS", self.pasta / "dataset")):
+            troca = mock.patch.object(comum, nome, valor)
+            troca.start()
+            self.addCleanup(troca.stop)
+        partes = []
+        for semente, (run_id, fases) in enumerate(self.FASES.items()):
+            parte = consultas(semente=semente)
+            segundos = parte["sent_time"].astype(float) / NS
+            fase = [next(nome for nome, inicio, fim in fases if inicio <= s < fim) for s in segundos]
+            partes.append(parte.assign(run_id=run_id, label=fase, elapsed_s=segundos, device_role="control",
+                                       timestamp="1970-01-01T00:00:00+00:00", crossed_phase=0))
+        self.todas = pd.concat(partes, ignore_index=True)
+        self.cruzam = [70, 75, 300]
+        self.todas.loc[self.cruzam, "crossed_phase"] = 1
+
+    def gravar(self, roteiro=None, situacao="completed"):
+        dataset, cenarios = self.pasta / "dataset/v9", self.pasta / "cenarios/v9/configuracoes"
+        for pasta in (dataset, cenarios):
+            pasta.mkdir(parents=True, exist_ok=True)
+        self.todas.to_csv(dataset / "dataset.csv", index=False)
+        registro = {"status": situacao, "executions": [{"run_id": r, "phase_sequence": f}
+                                                       for r, f in self.FASES.items()]}
+        (dataset / "execucao.json").write_text(json.dumps(registro), encoding="utf-8")
+        (cenarios / "summary.json").write_text(json.dumps({"runs": roteiro or self.ROTEIRO}), encoding="utf-8")
+
+    def test_respostas_que_cruzam_fase_so_contam_nas_janelas(self):
+        self.gravar()
+        dados = carregar_com_janelas("v9", (60,), (30,))
+        self.assertEqual(len(dados), len(self.todas) - len(self.cruzam))
+        self.assertEqual(list(dados.index), list(range(len(dados))))
+        completas = adicionar_atributos_janela(self.todas, (60,), (30,)).drop(index=self.cruzam).reset_index(drop=True)
+        colunas = colunas_janela(60) + colunas_mudanca(30)
+        pd.testing.assert_frame_equal(dados[colunas], completas[colunas])
+        sem_elas = adicionar_atributos_janela(self.todas.drop(index=self.cruzam).reset_index(drop=True), (60,), (30,))
+        self.assertFalse(dados[colunas].equals(sem_elas[colunas]))
+
+    def test_execucao_e_rotulo(self):
+        self.gravar()
+        dados = carregar_com_janelas("v9")
+        self.assertEqual(list(dados["run"].unique()), ["run-01", "run-02"])
+        self.assertEqual(list(dados["y"]), list(self.todas["label"].drop(index=self.cruzam)))
+
+    def test_posicao_na_fase_mesmo_com_o_normal_repetido(self):
+        self.gravar()
+        dados = carregar_com_roteiro("v9")
+        for run_id, fases in self.FASES.items():
+            for ordem, (fase, inicio, fim) in enumerate(fases):
+                nesta = dados[(dados["run_id"] == run_id) & (dados["elapsed_s"] >= inicio) & (dados["elapsed_s"] < fim)]
+                with self.subTest(execucao=run_id, ordem=ordem):
+                    self.assertGreater(len(nesta), 0)
+                    self.assertEqual(set(nesta["ordem_fase"]), {ordem})
+                    self.assertEqual(set(nesta["y"]), {fase})
+                    np.testing.assert_allclose(nesta["desde_inicio_s"], nesta["elapsed_s"] - inicio)
+
+    def test_composicao_de_cada_execucao(self):
+        self.gravar()
+        dados = carregar_com_roteiro("v9")
+        for esperado in self.ROTEIRO:
+            desta = dados[dados["run"] == esperado["run"]]
+            for campo in ("composition", "repetition", "intensity", "intensity_level"):
+                self.assertEqual(set(desta[campo]), {esperado[campo]})
+
+    def test_versao_sem_composicao(self):
+        self.gravar([{"run": "run-01", "intensity": 1.0}, {"run": "run-02", "intensity": 1.1}])
+        dados = carregar_com_roteiro("v9")
+        self.assertIn("intensity", dados)
+        self.assertNotIn("composition", dados)
+
+    def test_dataset_reprovado_ou_fora_do_roteiro(self):
+        self.gravar(situacao="needs_review")
+        with self.assertRaisesRegex(AssertionError, "reprovadas"):
+            carregar_com_roteiro("v9")
+        self.todas.loc[5, "elapsed_s"] = 300  # o fim não pertence à última fase
+        self.gravar()
+        with self.assertRaisesRegex(AssertionError, "fora das fases"):
+            carregar_com_roteiro("v9")
 
 
 class Atributos(unittest.TestCase):
@@ -277,6 +369,42 @@ class Deteccao(unittest.TestCase):
         demora = [self.D] * 5
         self.assertEqual(alarmes_falsos(*sequencia([*demora, *[self.N] * 5], self.N, ordem=2))[0], 0)
         self.assertEqual(alarmes_falsos(*sequencia([*demora, *[self.N] * 5, *demora], self.N, ordem=2))[0], 1)
+
+
+class ResumoDaDeteccao(unittest.TestCase):
+    """As tabelas do atraso e dos alarmes, com três sensores: normal, desastre e a volta ao normal."""
+
+    def setUp(self):
+        n, d = "normal", "disaster"
+        # (ordem da fase, rótulo, previsões) de cada sensor: atrasos de 11 s, 16 s e nunca no desastre.
+        sensores = {"d1": [(0, n, [n] * 6), (1, d, [d] * 6), (2, n, [n] * 6)],
+                    "d2": [(0, n, [d, d, d, n, n, n]), (1, d, [n, d, d, d, d, d]), (2, n, [d, n, n, n, d, d])],
+                    "d3": [(0, n, [n] * 6), (1, d, [n] * 6), (2, n, [d] * 6)]}
+        partes = [sequencia(previstas, real, ordem, 30 * ordem) + (sensor,) for sensor, fases in sensores.items()
+                  for ordem, real, previstas in fases]
+        self.dados = pd.concat([dados.assign(device_id=sensor) for dados, _, sensor in partes], ignore_index=True)
+        self.prev = pd.concat([prev for _, prev, _ in partes], ignore_index=True)
+
+    def test_medidas_gerais(self):
+        medidas = medir_deteccao(self.dados, self.prev)
+        # Seis mudanças: 11, 16 e nunca no desastre; 11, 16 e nunca na volta ao normal.
+        self.assertEqual(medidas["atraso mediano (s)"], 16)
+        self.assertAlmostEqual(medidas["nunca reconhecidas"], 2 / 6)
+        self.assertAlmostEqual(medidas["reconhecidas em 60 s"], 4 / 6)
+        # Um alarme (d2, no começo). Horas: 25 s da primeira fase de cada sensor; na volta, só depois de reconhecida.
+        self.assertAlmostEqual(medidas["alarmes falsos por hora"], 1 / ((3 * 25 + 10 + 5) / 3600))
+
+    def test_sem_consultas_normais_nao_ha_taxa(self):
+        crise = self.dados[self.dados["y"] == "disaster"]
+        self.assertTrue(np.isnan(medir_deteccao(crise, self.prev)["alarmes falsos por hora"]))
+
+    def test_por_fase_e_por_previsao(self):
+        tabela = atrasos_por_fase(self.dados, {"modelo": self.prev, "perfeita": self.dados["y"]})
+        self.assertEqual(list(tabela.index), [("modelo", "disaster"), ("modelo", "normal"), ("perfeita", "disaster"),
+                                              ("perfeita", "normal")])
+        self.assertEqual(set(tabela["mudanças"]), {3})
+        self.assertEqual(list(tabela["atraso mediano (s)"]), [16, 16, 11, 11])
+        np.testing.assert_allclose(tabela["nunca reconhecidas"], [1 / 3, 1 / 3, 0, 0])
 
 
 class Floresta(unittest.TestCase):
