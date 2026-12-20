@@ -114,14 +114,17 @@ A versão atual é a **v3**, acompanhada da `v3_ineditas`: 40 execuções do mes
 
 **Execução.** Cada etapa é um comando do `reproduzir.py`, que chama os demais scripts. Para chamar um deles diretamente, use `python3 -m` na raiz do repositório, de onde partem os imports: por exemplo, `python3 -m dataset.organizar_dados v3`.
 
-**Testes.** `python3 reproduzir.py testes` confere o código em menos de um minuto, sem o simulador nem as coletas:
+**Testes.** `python3 reproduzir.py testes` confere o código em menos de um minuto, sem coletar nada:
 
 | Arquivo em `testes/` | O que confere |
 |:--|:--|
 | `testar_cenarios.py` | A mesma semente produz as configurações versionadas da v2, da v3 e da v3_ineditas; os erros de escrita em um plano são explicados; os eventos combinam com o papel de cada sensor |
+| `testar_verificacao.py` | Cada defeito em uma configuração é apontado antes da coleta. Usa os carregadores do simulador e é pulado se ele não estiver instalado |
+| `testar_dataset_proprio.py` | Um cenário próprio é copiado, gerado e retomado sem misturar planos ou opções, e nunca se apaga o plano da pessoa |
 | `testar_organizacao.py` | Rótulos nas fronteiras, ausências e cada conferência da seção 7.4, com uma coleta inventada e cópias dela com um defeito |
-| `testar_coleta.py` | Só as execuções reprovadas ou com falha são refeitas, uma única vez, e as reprovadas ficam guardadas |
-| `testar_modelos.py` | As janelas não usam informação futura; os atributos proibidos são recusados; intervalos, atrasos, alarmes e regra de limiares batem com contas feitas de outro modo |
+| `testar_coleta.py` | Os programas são ligados e encerrados na ordem certa; uma falha ou um Ctrl+C não perde as coletas prontas; só as execuções reprovadas ou com falha são refeitas, uma única vez, e as reprovadas ficam guardadas |
+| `testar_modelos.py` | As janelas não usam informação futura; a posição de cada consulta na fase e a composição vêm da execução certa; os atributos proibidos são recusados; intervalos, atrasos, alarmes e regra de limiares batem com contas feitas de outro modo; um treino guardado é refeito se o código dele mudar |
+| `testar_avaliar.py` | Avisos, divisões, medidas e saídas da avaliação de um dataset próprio |
 | `coleta_falsa.py` | Não é um teste: escreve os registros de uma coleta que cumpriu o roteiro, usados pelos outros |
 
 ## 2. Cenários
@@ -658,7 +661,7 @@ Só a segunda mede um alerta antecipado. Nas duas, as janelas continuam limitada
 
 ### 7.1 Coleta
 
-Para cada execução, `coletar_dados.py` abre os mesmos comandos do manual do simulador, cada um no lugar de um terminal: sensores em lote (`iot-sim-batch`), um `iot-gw` por gateway e o `ev-man`. Ele espera o aquecimento (60 s na v1 e na v2, 120 s na v3 e na v3_ineditas), registra t0 e envia Ctrl+C a cada programa 20 s depois do fim da última fase. Cada execução usa portas próprias, então várias rodam ao mesmo tempo. As já coletadas são puladas, o que permite retomar uma coleta interrompida. Se a configuração de uma execução mudou depois da coleta, o script para e avisa, porque as fases seriam rotuladas errado.
+Para cada execução, `coletar_dados.py` abre os mesmos comandos do manual do simulador, cada um no lugar de um terminal: sensores em lote (`iot-sim-batch`), um `iot-gw` por gateway e o `ev-man`. Ele espera o aquecimento (60 s na v1 e na v2, 120 s na v3 e na v3_ineditas), registra t0 e envia Ctrl+C a cada programa 20 s depois do fim da última fase. Cada execução usa portas próprias, então várias rodam ao mesmo tempo. As já coletadas são puladas, o que permite retomar uma coleta interrompida. Se a configuração de uma execução, o intervalo entre consultas ou o aquecimento mudaram depois da coleta, o script para e avisa: as fases seriam rotuladas errado, ou a mesma versão misturaria coletas com tempos diferentes.
 
 No fim de cada versão, a etapa `coleta` confere todas as execuções (seção 7.4). As que falharam ou foram reprovadas são coletadas mais uma vez, com a mesma configuração. As reprovadas não são apagadas: ficam em `coleta/reprovadas/`, fora do dataset. A conferência só verifica se a coleta seguiu o roteiro; nenhum resultado de modelo participa dela.
 
