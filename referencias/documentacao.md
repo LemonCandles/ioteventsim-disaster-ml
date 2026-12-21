@@ -832,7 +832,7 @@ Das 26 colunas, **9 vêm dos campos do simulador, 8 são calculadas pelo projeto
 | `event_type` | 🟩 Cenário | texto | `none`, `permanent`, `transient` | Tipo do último evento agendado para o sensor até o envio, segundo o agendamento da execução (`schedule.json`) e a confirmação dos POSTs. `none` indica o estado inicial. Metadado de auditoria. |
 | `event_name` | 🟩 Cenário | texto | nome do evento vigente | Nome desse evento (`Normal` antes do primeiro; nas execuções da v3 que começam em outra fase, o nome dessa fase para os sensores afetados). Um evento transitório vale até o fim de sua volta, e então retorna ao anterior. Inclui o período de transição gradual. Metadado de auditoria. |
 | `device_role` | 🟩 Cenário | texto | `control`, `degradation`, `energy_failure`, `network_failure` | Papel do sensor no roteiro (`roles.json`). Metadado de auditoria. |
-| `scenario_id` | 🟩 Cenário | texto | `thermal-event-v1`, `thermal-event-v2` ou `thermal-event-v3` | Identificador do cenário definido em `cenarios/`. |
+| `scenario_id` | 🟩 Cenário | texto | `thermal-event-v1`, `thermal-event-v2`, `thermal-event-v3` ou, na v3_ineditas, `thermal-event-v3-unseen` | Identificador do cenário definido em `cenarios/`. |
 | `label` | 🟩 Cenário | texto | `normal`, `pre_disaster`, `disaster`, `post_disaster` | Fase global no instante de envio da consulta, segundo a tabela de fases da execução (`phases.csv`). |
 | `elapsed_s` | 🟩 Calculada | decimal | s | `(sent_time - t0_ns) / 10⁹`: tempo relativo de envio desde a origem gravada imediatamente antes do `ev-man`. |
 | `sent_time` | 🟦 Simulador | inteiro de 64 bits | nanossegundos Unix | Instante de envio no relógio civil. Preserva a precisão que a representação ISO de `timestamp` não conserva. |
