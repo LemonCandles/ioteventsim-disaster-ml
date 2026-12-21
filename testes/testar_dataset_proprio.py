@@ -48,6 +48,13 @@ class CopiaDoCenario(NaPasta):
         self.assertEqual(mudaram, {"name", "seed", "repetitions", "device_model", "event_models"})
         self.assertEqual((copia["name"], copia["repetitions"]), ("novo", proprio.NEW_REPETITIONS))
 
+    def test_nome_com_virgula_e_aspas(self):
+        """O nome da pasta vai para o plano, e a cópia de um plano com esse nome continua sendo um JSON válido."""
+        primeiro = self.copiar(self.pasta / 'incêndio, "teste"', new=True)
+        self.assertEqual(read_json(primeiro)["name"], 'incêndio, "teste"')
+        proprio.copy_scenario(primeiro, self.novo, new=True)
+        self.assertEqual(read_json(self.novo / "disaster-plan.json")["name"], "novo")
+
     def test_copia_usa_os_proprios_modelos_e_e_aceita(self):
         plano = self.copiar(new=True)
         self.mudar_modelo()

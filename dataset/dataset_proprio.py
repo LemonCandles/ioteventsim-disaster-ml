@@ -44,10 +44,11 @@ def copy_scenario(plan, folder, new=False):
         shutil.copyfile(source, folder / "modelos" / source.name)
         text = text.replace(json.dumps(reference), json.dumps(f"modelos/{source.name}"))
     if new:
-        # Troca só estes campos no texto, para manter a formatação do plano.
+        # Troca só estes campos no texto, para manter a formatação do plano. O nome pode ter vírgulas e aspas.
         for field, value in (("name", json.dumps(folder.name, ensure_ascii=False)),
                              ("seed", random.SystemRandom().randrange(10**7, 10**8)), ("repetitions", NEW_REPETITIONS)):
-            text = re.sub(rf'("{field}": )[^,\n]+', lambda m, value=value: f"{m[1]}{value}", text, count=1)
+            text = re.sub(rf'("{field}": )("(\\.|[^"\\])*"|[^,\n]+)', lambda m, value=value: f"{m[1]}{value}", text,
+                          count=1)
     (folder / "disaster-plan.json").write_text(text, encoding="utf-8")
 
 
