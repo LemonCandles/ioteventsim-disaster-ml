@@ -115,7 +115,7 @@ python3 reproduzir.py dataset teste --test        # simulação curta de verdade
 
 ## Reproduzir o trabalho
 
-Tudo, da coleta aos resultados, em cerca de 13 h (estimativa):
+Tudo, da coleta aos resultados, em cerca de 12h30:
 
 ```bash
 python3 reproduzir.py coleta todas && python3 reproduzir.py resultados
@@ -128,7 +128,7 @@ Se parar no meio, repita o comando: o que já foi coletado ou treinado não é r
 | Cenários | `python3 reproduzir.py cenarios` | 1 min | `cenarios/v3/configuracoes/` |
 | Coleta | `python3 reproduzir.py coleta` | 3h30 | `dataset/v3/coleta/` |
 | Organização | `python3 reproduzir.py organizar` | 1 min | `dataset/v3/dataset.csv` |
-| Modelos | `python3 reproduzir.py modelos` | 7 h (estimativa) | `modelos/resultados/` |
+| Modelos | `python3 reproduzir.py modelos` | 6h30 | `modelos/resultados/` |
 
 - As três primeiras valem para a v3. Para outra versão, acrescente o nome: `v1`, `v2`, `v3_ineditas` ou `todas`. A v1 não tem a etapa `cenarios`: a configuração dela foi escrita à mão.
 - Os notebooks leem todas as versões. Para executar só alguns: `python3 reproduzir.py modelos 05 06`.

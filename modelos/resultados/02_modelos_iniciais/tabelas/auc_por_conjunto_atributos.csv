@@ -1,0 +1,6 @@
+conjunto,Árvore de Decisão,Random Forest,Regressão Logística,KNN
+Sensores,0.6521,0.6806,0.6190,0.5728
+Sensores + bateria,0.9120,0.9300,0.7675,0.7202
+Sensores + rede,0.7294,0.7768,0.7614,0.7251
+Sensores + rede + bateria,0.9041,0.9516,0.8561,0.7964
+Apenas bateria (diagnóstico),0.9032,0.9030,0.7271,0.8434

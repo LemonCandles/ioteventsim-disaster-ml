@@ -1,0 +1,20 @@
+recorte,consultas,execuções,v2 → v3,Execução nova,Composição nova
+Normal antes do alerta,5484,9,0.9511,0.9887,0.9922
+"Normal depois do alerta, primeiro minuto",955,9,0.0000,0.1455,0.0000
+"Normal depois do alerta, após 150 s",2669,9,0.8325,0.9685,0.8880
+"Normal no início da execução, primeiro minuto",6410,54,0.9732,0.9920,0.9903
+"Normal no início da execução, restante",33902,54,0.9701,0.9900,0.9870
+"Normal depois de pré-desastre, primeiro minuto",955,9,0.0000,0.1455,0.0000
+"Normal depois de pré-desastre, restante",4167,9,0.5498,0.8738,0.5920
+"Pré-desastre no início da execução, primeiro minuto",991,9,0.6781,0.9122,0.6932
+"Pré-desastre no início da execução, restante",3486,9,0.7295,0.8600,0.7189
+"Pré-desastre depois de normal, primeiro minuto",3077,27,0.4160,0.3611,0.3471
+"Pré-desastre depois de normal, restante",10068,27,0.9091,0.9593,0.9506
+"Desastre no início da execução, primeiro minuto",863,9,0.7231,0.9015,0.8621
+"Desastre no início da execução, restante",3116,9,0.9361,0.9724,0.9865
+"Desastre depois de normal, primeiro minuto",1935,18,0.2393,0.4491,0.4010
+"Desastre depois de normal, restante",7064,18,0.9064,0.9517,0.9490
+"Desastre depois de pré-desastre, primeiro minuto",2738,27,0.4211,0.4839,0.4803
+"Desastre depois de pré-desastre, restante",9924,27,0.8651,0.9582,0.9474
+"Pós-desastre depois de desastre, primeiro minuto",2859,27,0.2595,0.2277,0.1906
+"Pós-desastre depois de desastre, restante",11868,27,0.7759,0.7695,0.7227

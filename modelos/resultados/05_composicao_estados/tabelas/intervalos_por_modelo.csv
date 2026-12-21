@@ -1,0 +1,28 @@
+modelo,avaliação,F1 (macro),de,até,diferença,dif. de,dif. até
+Árvore de Decisão,v2 → v3,0.7008,0.6833,0.7172,-0.0412,-0.0586,-0.0236
+Árvore de Decisão,Execução nova,0.7419,0.7258,0.7569,,,
+Árvore de Decisão,Composição nova,0.7137,0.6956,0.7310,-0.0283,-0.0422,-0.0152
+Random Forest,v2 → v3,0.7832,0.7671,0.7983,-0.0570,-0.0704,-0.0435
+Random Forest,Execução nova,0.8402,0.8259,0.8532,,,
+Random Forest,Composição nova,0.8033,0.7878,0.8181,-0.0368,-0.0435,-0.0306
+Regressão Logística,v2 → v3,0.7838,0.7698,0.7973,0.0225,0.0083,0.0376
+Regressão Logística,Execução nova,0.7612,0.7418,0.7792,,,
+Regressão Logística,Composição nova,0.7367,0.7161,0.7556,-0.0246,-0.0293,-0.0199
+KNN,v2 → v3,0.7548,0.7403,0.7685,-0.0359,-0.0435,-0.0285
+KNN,Execução nova,0.7906,0.7762,0.8040,,,
+KNN,Composição nova,0.7625,0.7467,0.7778,-0.0282,-0.0335,-0.0234
+SVM,v2 → v3,0.7922,0.7774,0.8062,-0.0214,-0.0313,-0.0117
+SVM,Execução nova,0.8136,0.7988,0.8275,,,
+SVM,Composição nova,0.7886,0.7733,0.8030,-0.0249,-0.0303,-0.0199
+Gradient Boosting,v2 → v3,0.7539,0.7361,0.7706,-0.0700,-0.0837,-0.0564
+Gradient Boosting,Execução nova,0.8239,0.8083,0.8381,,,
+Gradient Boosting,Composição nova,0.7913,0.7756,0.8063,-0.0326,-0.0402,-0.0254
+XGBoost,v2 → v3,0.7632,0.7452,0.7800,-0.0637,-0.0786,-0.0489
+XGBoost,Execução nova,0.8269,0.8120,0.8407,,,
+XGBoost,Composição nova,0.7959,0.7803,0.8109,-0.0310,-0.0390,-0.0234
+Random Forest sem janelas,v2 → v3,0.5481,0.5304,0.5658,-0.0250,-0.0330,-0.0170
+Random Forest sem janelas,Execução nova,0.5730,0.5551,0.5908,,,
+Random Forest sem janelas,Composição nova,0.5527,0.5347,0.5704,-0.0203,-0.0238,-0.0170
+Regra de limiares,v2 → v3,0.6349,0.6121,0.6565,-0.0134,-0.0223,-0.0047
+Regra de limiares,Execução nova,0.6484,0.6245,0.6715,,,
+Regra de limiares,Composição nova,0.6261,0.6037,0.6475,-0.0223,-0.0304,-0.0149

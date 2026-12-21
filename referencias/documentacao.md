@@ -432,13 +432,13 @@ A análise da v1 (`modelos/02_modelos_iniciais.ipynb`) respondeu às perguntas d
 
 | Pergunta | O que a v1 mostrou |
 |:--|:--|
-| Há exemplos suficientes em cada classe? | Sim para uma primeira análise: 21% a 28% por classe (2.062 linhas). Mas todas vêm de um único ciclo. |
+| Há exemplos suficientes em cada classe? | Sim para uma primeira análise: 20% a 28% por classe (2.064 linhas). Mas todas vêm de um único ciclo. |
 | Os rótulos fazem sentido? | Sim: as fases seguem o cronograma confirmado nos registros, e as falhas aparecem onde foram programadas. |
 | O cenário é fácil ou artificial demais? | Artificial em três pontos: tempos fixos, papéis idênticos e fixos nos dois grupos, e sensor e rede sempre degradados juntos. |
-| Os modelos aprendem algo relevante ou uma regra trivial? | Em boa parte, uma regra trivial: **só a bateria** dá F1 macro 0,71 (completo: 0,80). |
+| Os modelos aprendem algo relevante ou uma regra trivial? | Em boa parte, uma regra trivial: **só a bateria** dá F1 macro 0,71 (completo: 0,79). |
 | É preciso variar os parâmetros? | Sim: com uma execução não há como medir generalização. |
 
-**O efeito relógio.** Todos os sensores começam com carga entre 94% e 100%, e a carga só diminui. Em um ciclo de tempos fixos, o nível de bateria indica quanto tempo se passou e, portanto, a fase. Os sensores de controle, cujas leituras são normais o tempo todo, foram classificados corretamente em 74% das consultas do pré-desastre e 67% das do desastre — o que só a bateria explica. Esse atalho não existiria em uma rede real, em que cada sensor tem uma carga diferente.
+**O efeito relógio.** Todos os sensores começam com carga entre 94% e 100%, e a carga só diminui. Em um ciclo de tempos fixos, o nível de bateria indica quanto tempo se passou e, portanto, a fase. Os sensores de controle, cujas leituras são normais o tempo todo, foram classificados corretamente em 65% das consultas do pré-desastre e 56% das do desastre — o que só a bateria explica. Esse atalho não existiria em uma rede real, em que cada sensor tem uma carga diferente.
 
 ### 4.2 O que muda e por quê
 
@@ -665,7 +665,7 @@ Para cada execução, `coletar_dados.py` abre os mesmos comandos do manual do si
 
 No fim de cada versão, a etapa `coleta` confere todas as execuções (seção 7.4). As que falharam ou foram reprovadas são coletadas mais uma vez, com a mesma configuração. As reprovadas não são apagadas: ficam em `coleta/reprovadas/`, fora do dataset. A conferência só verifica se a coleta seguiu o roteiro; nenhum resultado de modelo participa dela.
 
-O intervalo entre consultas e o aquecimento vêm do `summary.json` das configurações (`request_interval_ms` e `warmup_s`). Cada execução da v3 leva de 7 a 21 minutos.
+O intervalo entre consultas e o aquecimento vêm do `summary.json` das configurações (`request_interval_ms` e `warmup_s`). Cada execução da v3 leva de 10 a 25 minutos, contando o aquecimento.
 
 Cada pasta de coleta (`dataset/v*/coleta/run-XX/`) contém:
 
@@ -735,9 +735,9 @@ Uma observação sobre os registros:
 
 - **Tentativas iniciais não gravadas.** O `iot-gw` só começa a gravar um sensor no CSV depois da primeira resposta válida; uma falha anterior não gera linha. Como o estado normal tem 1% de perda, cada sensor tem 1% de chance de perder a primeira consulta — com 83 sensores na v2, cerca de um caso por coleta.
   - *Como é detectado.* O gateway numera todas as tentativas (`message_id`), inclusive as não gravadas, e imprime cada falha, na ordem, em `gw-001.log`/`gw-002.log`. Se a primeira linha de um sensor tem `message_id` m, o script confere na saída do gateway que as m − 1 falhas anteriores foram timeouts. Cada timeout ocupa 15 s, então a última tentativa perdida foi enviada pelo menos 15 s antes da primeira linha gravada. A verificação só aprova a execução se essas tentativas ficaram antes de `t0`.
-  - *O que aconteceu na v2.* Duas tentativas não foram gravadas: `device-01-0001` na execução 04 e `device-02-0004` na execução 08. As duas foram timeouts enviados 13,8 s e 9,2 s antes de `t0`, fora do ciclo; o dataset não perdeu nenhuma tentativa. Os detalhes estão em `check_details.initial_attempts_not_logged` de `v2/execucao.json`.
-  - *O que aconteceu na v3.* Quarenta e quatro tentativas de 37 sensores não foram gravadas, todas timeouts ocorridos mais de 100 s antes de `t0`. O dataset não perdeu nenhuma tentativa.
-  - *Como evitar.* A coleta da v2 esperou 17 s entre os gateways e o `ev-man`; a coleta atual espera pelo menos 60 s: para uma tentativa ser perdida dentro do ciclo, seriam necessários pelo menos quatro timeouts seguidos no mesmo sensor (chance da ordem de 1 em 100 milhões).
+  - *O que aconteceu na v2.* Uma tentativa não foi gravada: `device-01-0002` na execução 06. Foi um timeout enviado 63 s antes de `t0`, fora do ciclo; o dataset não perdeu nenhuma tentativa. Os detalhes estão em `check_details.initial_attempts_not_logged` de `v2/execucao.json`.
+  - *O que aconteceu na v3.* Quarenta e duas tentativas de 33 sensores não foram gravadas, todas timeouts ocorridos mais de 100 s antes de `t0`. Na v3_ineditas, 28 tentativas de 23 sensores, mais de 90 s antes de `t0`. Nenhum dos dois datasets perdeu tentativas.
+  - *Como evitar.* A coleta espera pelo menos 60 s entre os gateways e o `ev-man`: para uma tentativa ser perdida dentro do ciclo, seriam necessários pelo menos quatro timeouts seguidos no mesmo sensor (chance da ordem de 1 em 100 milhões).
 
 ## 8. Dataset
 
@@ -749,24 +749,24 @@ Cada linha representa **uma tentativa de consulta CoAP feita por um gateway (`io
 |:--|--:|--:|--:|
 | Execuções (com desastre / sem desastre) | 1 / 0 | 7 / 1 | 54 / 18 |
 | Sensores por execução | 10 | 8–12 | 8–12 |
-| Duração do ciclo (s) | 1200 | 1110–1320 | 450–1260 |
-| Carga na primeira leitura (%) | 94–100 | 60–100 | 52–100 |
-| Papéis (controle / degradação / falha energética / falha de rede) | 2 / 4 / 2 / 2 | 38 / 30 / 7 / 8 | 348 / 265 / 56 / 61 |
-| Perturbações benignas | 0 | 15 | 104 |
-| Tentativas | 2.062 | 17.812 | 103.192 |
-| `normal` | 586 (28,4%) | 6.649 (37,3%) | 45.389 (44,0%) |
-| `pre_disaster` | 539 (26,1%) | 3.755 (21,1%) | 17.629 (17,1%) |
-| `disaster` | 436 (21,1%) | 3.681 (20,7%) | 25.480 (24,7%) |
-| `post_disaster` | 501 (24,3%) | 3.727 (20,9%) | 14.694 (14,2%) |
-| Disponibilidade geral | 82,3% | 89,8% | 90,9% |
-| Disponibilidade no desastre | 63,8% | 77,0% | 79,7% |
-| Respostas que cruzaram fronteira de fase | 2 | 16 | 97 |
-| F1 macro, só nível de bateria (Random Forest) | 0,71 | 0,34 | — |
-| F1 macro, melhor conjunto de atributos (Random Forest) | 0,80 | 0,55 | — |
+| Duração do ciclo (s) | 1200 | 1110–1320 | 450–1350 |
+| Carga na primeira leitura (%) | 94–100 | 60–100 | 50–100 |
+| Papéis (controle / degradação / falha energética / falha de rede) | 2 / 4 / 2 / 2 | 38 / 30 / 7 / 8 | 356 / 258 / 55 / 61 |
+| Perturbações benignas | 0 | 15 | 103 |
+| Tentativas | 2.064 | 17.842 | 103.505 |
+| `normal` | 584 (28,3%) | 6.666 (37,4%) | 45.438 (43,9%) |
+| `pre_disaster` | 546 (26,5%) | 3.730 (20,9%) | 17.640 (17,0%) |
+| `disaster` | 415 (20,1%) | 3.632 (20,4%) | 25.679 (24,8%) |
+| `post_disaster` | 519 (25,1%) | 3.814 (21,4%) | 14.748 (14,2%) |
+| Disponibilidade geral | 82,6% | 89,9% | 91,1% |
+| Disponibilidade no desastre | 60,2% | 75,7% | 80,0% |
+| Respostas que cruzaram fronteira de fase | 5 | 13 | 82 |
+| F1 macro, só nível de bateria (Random Forest) | 0,71 | 0,35 | — |
+| F1 macro, melhor conjunto de atributos (Random Forest) | 0,79 | 0,56 | — |
 
 A carga mínima da v3 é menor porque parte dos sensores já é ligada em estado degradado e descarrega durante o aquecimento. As duas últimas linhas não foram calculadas para a v3, avaliada com janelas de 60 s em `modelos/05_composicao_estados.ipynb`; as da v1 e da v2 vêm de `modelos/03_comparacao_versoes.ipynb`. Na v1, a avaliação treina em um gateway e testa no outro, dentro da única execução. Na v2, treina em sete execuções e testa na oitava. A queda mostra que a v1 permitia um atalho — o nível de bateria indicava o tempo decorrido — que a v2 removeu.
 
-Todas as execuções das três versões terminaram com `status = completed`. Na v2, todos os 158 eventos (de 3 a 28 por execução) foram aceitos e registrados pelos sensores no máximo 0,37 s depois do agendado; na v3, todos os 848 (de 0 a 29 por execução), no máximo 0,94 s depois.
+Todas as execuções das três versões terminaram com `status = completed`. Na v2, todos os 158 eventos (de 3 a 28 por execução) foram aceitos e registrados pelos sensores no máximo 0,33 s depois do agendado; na v3, todos os 774 (de 0 a 26 por execução), no máximo 0,34 s depois.
 
 ### 8.2 O que o simulador grava
 
@@ -876,11 +876,11 @@ O projeto configura, o simulador sorteia. A tabela compara os dois na versão 3,
 | Medida | | Normal | Pré-desastre | Desastre | Pós-desastre |
 |:--|:--|--:|--:|--:|--:|
 | Temperatura média (°C) | 🟩 Configurada, com `i = 1` | 26 | 33 | 43 | 32 |
-| | 🟦 Observada | 26,0 | 32,9 | 42,5 | 31,7 |
+| | 🟦 Observada | 26,1 | 32,9 | 42,9 | 32,0 |
 | Consultas sem resposta | 🟩 Configurada, com `i = 1` | 1% | 8% | 35% | 10% |
-| | 🟦 Observada | 1,0% | 7,6% | 34,4% | 9,9% |
+| | 🟦 Observada | 1,4% | 7,8% | 35,3% | 10,1% |
 | Atraso da resposta (s) | 🟩 Faixa configurada, com `i = 1` | 0,02 a 0,5 | 0,1 a 1,5 | 0,8 a 4 | 0,15 a 1,4 |
-| | 🟦 Mediana observada | 0,08 | 0,39 | 1,38 | 0,44 |
+| | 🟦 Mediana observada | 0,08 | 0,39 | 1,42 | 0,46 |
 
 A perda do dataset inteiro no desastre (20%) é menor que a da tabela porque inclui os sensores não afetados.
 
@@ -897,8 +897,8 @@ Tudo fica em `modelos/`, menos o ambiente dos notebooks e dos testes, que fica n
 | `03_comparacao_versoes.ipynb` | Comparação v1 × v2: tabela das versões, efeito relógio da bateria, avaliação deixando uma execução de fora, alarmes falsos e respostas às perguntas de revisão do cenário. |
 | `04_comparacao_modelos.ipynb` | Comparação de modelos na v2: 7 modelos (incluindo SVM, Gradient Boosting e XGBoost) × 4 conjuntos de atributos × consulta isolada ou com janelas de 60 s, ajuste de hiperparâmetros, tabela comparativa, matrizes de confusão, F1 por classe e análise de erros. |
 | `05_composicao_estados.ipynb` | Os sete modelos e uma regra de limiares na v3, em que variam os estados de cada execução: treino na v2 e teste na v3, execução nova e composição nova; tempo até reconhecer cada fase, resultados por composição, estados inexistentes, alarmes falsos, intensidade e evolução das fases. |
-| `06_janelas_temporais.ipynb` | Tamanho das janelas na v3: janelas únicas de 15 a 300 s, combinações de uma curta com uma longa e medidas de mudança (média recente menos a anterior); F1, reação no primeiro minuto da fase, estabilidade das previsões, desempenho por classe e avaliação da configuração vencedora em 40 execuções inéditas (seção 3.5). |
-| `comum.py` | Leitura das versões do dataset, grupos de atributos, estilo dos gráficos, treino por rodadas com os resultados guardados (`prever_rodadas`), intervalos de confiança (`intervalos_f1`), recorte das transições (`recorte_transicoes`), matriz de confusão (`desenhar_matriz`) e conferência dos atributos (`conferir_atributos`). |
+| `06_janelas_temporais.ipynb` | Tamanho das janelas na v3: janelas únicas de 15 a 300 s, combinações de uma curta com uma longa e medidas de mudança (média recente menos a anterior); F1, reação no primeiro minuto da fase, estabilidade das previsões, desempenho por classe, estabilidade da escolha e avaliação da configuração vencedora em 40 execuções inéditas (seção 3.5). |
+| `comum.py` | Leitura das versões do dataset, grupos de atributos, estilo dos gráficos, treino por rodadas com os resultados guardados (`prever_rodadas`), intervalos de confiança (`intervalos_f1`), estabilidade da escolha entre configurações (`estabilidade_escolha`), recorte das transições (`recorte_transicoes`), matriz de confusão (`desenhar_matriz`) e conferência dos atributos (`conferir_atributos`). |
 | `avaliar_dataset.py` | Testa os modelos em um dataset próprio (seção 9.10). |
 | `classificadores.py` | Os sete modelos e a regra de limiares, com os mesmos hiperparâmetros e preparo nos notebooks 02 a 06 e no `avaliar_dataset.py`. |
 | `deteccao.py` | Tempo até reconhecer cada fase e alarmes falsos por hora (seção 9.3). |
@@ -941,23 +941,23 @@ As tabelas são `deteccao_por_modelo.csv` e `atraso_por_fase.csv` no 05, e `metr
 
 ### 9.4 Versão 1 (notebooks 01 e 02)
 
-Foram usadas 2.060 tentativas, retiradas as duas que cruzaram uma fronteira de fase. Os atributos são somente medições observáveis: `temperature`, `pressure`, `battery`, `latency_ms`, `available` e `drop_rate`. As medições ausentes por falha foram imputadas pela mediana do treino.
+Foram usadas 2.059 tentativas, retiradas as cinco que cruzaram uma fronteira de fase. Os atributos são somente medições observáveis: `temperature`, `pressure`, `battery`, `latency_ms`, `available` e `drop_rate`. As medições ausentes por falha foram imputadas pela mediana do treino.
 
 O protocolo principal treina com os sensores de um gateway e testa nos do outro, e vice-versa:
 
 | Modelo | Acurácia | F1 macro | AUC macro (ROC) |
 |:--|--:|--:|--:|
 | Referência (classe majoritária) | 0,28 | 0,11 | 0,50 |
-| Árvore de Decisão | 0,79 | 0,78 | 0,91 |
-| **Random Forest** | **0,80** | **0,80** | **0,95** |
-| Regressão Logística | 0,64 | 0,63 | 0,86 |
-| KNN | 0,62 | 0,61 | 0,79 |
+| Árvore de Decisão | 0,76 | 0,76 | 0,90 |
+| **Random Forest** | **0,80** | **0,79** | **0,95** |
+| Regressão Logística | 0,65 | 0,64 | 0,86 |
+| KNN | 0,62 | 0,61 | 0,80 |
 
 Em `resultados/02_modelos_iniciais/`, as matrizes de confusão dos quatro modelos estão em `figuras/matrizes_confusao_por_gateway.png` e `figuras/matrizes_confusao_divisao_aleatoria.png`. As curvas ROC um-contra-todos estão em `figuras/curvas_roc.png`, e as AUCs por classe em `tabelas/auc_por_classe.csv`.
 
-- Somente com sensores, o F1 macro fica entre 0,34 e 0,42. Com sensores e rede, sobe para até 0,56. Com todos os atributos, chega a 0,80.
+- Somente com sensores, o F1 macro fica entre 0,31 e 0,39. Com sensores e rede, sobe para até 0,55. Com todos os atributos, chega a 0,79.
 - **A bateria sozinha atinge 0,71.** Em uma única execução, ela decresce monotonicamente e funciona como um relógio do ciclo. Por isso, os resultados são otimistas e não mostram generalização. O notebook discute esse efeito e propõe como tratá-lo.
-- A divisão aleatória 70/30 deu resultados próximos aos da divisão por gateway (Random Forest 0,79), e a validação cruzada de 5 partes, 0,82 ± 0,01. Nesta execução, compartilhar sensores entre treino e teste inflou pouco o resultado.
+- A divisão aleatória 70/30 deu resultados próximos aos da divisão por gateway (Random Forest 0,82), e a validação cruzada de 5 partes, 0,81 ± 0,02. Nesta execução, compartilhar sensores entre treino e teste inflou pouco o resultado.
 
 ### 9.5 Versão 2 e comparação (notebook 03)
 
@@ -965,17 +965,17 @@ Na v2, os modelos são treinados com sete execuções e testados na oitava, que 
 
 | Atributos | v1 (por gateway) | v2 (uma execução de fora) |
 |:--|--:|--:|
-| Sensores | 0,42 | 0,33 |
-| Sensores + rede | 0,54 | 0,44 |
-| Apenas nível de bateria | 0,71 | 0,34 |
-| Sensores + rede + nível de bateria | 0,80 | 0,50 |
-| Sensores + rede + taxa de bateria | 0,73 | **0,55** |
+| Sensores | 0,39 | 0,34 |
+| Sensores + rede | 0,55 | 0,44 |
+| Apenas nível de bateria | 0,71 | 0,35 |
+| Sensores + rede + nível de bateria | 0,79 | 0,51 |
+| Sensores + rede + taxa de bateria | 0,72 | **0,56** |
 
-- **O efeito relógio desapareceu na v2**: o nível de bateria sozinho cai de 0,71 para 0,34, perto do acaso (0,25). A taxa de descarga (`battery_rate_pp_min`) é o substituto útil.
-- **Rede e bateria continuam ajudando**: sensores 0,33 → com rede 0,44 → com taxa de bateria 0,55.
-- **Os controles limitam a classificação por consulta**: eles somam 43% das consultas das fases críticas e quase sempre são previstos como `normal`. Nos sensores afetados, o F1 macro é 0,78. Isso indicou que a melhoria seguinte estava na unidade de decisão (janelas de tempo e agregação por gateway), e não em novas variações do cenário.
-- **Alarmes falsos**: na execução sem desastre, 32% das consultas foram classificadas como alguma fase de desastre.
-- A divisão aleatória 70/30 da v2 dá 0,65, contra 0,55 com execuções separadas.
+- **O efeito relógio desapareceu na v2**: o nível de bateria sozinho cai de 0,71 para 0,35, perto do acaso (0,25). A taxa de descarga (`battery_rate_pp_min`) é o substituto útil.
+- **Rede e bateria continuam ajudando**: sensores 0,34 → com rede 0,44 → com taxa de bateria 0,56.
+- **Os controles limitam a classificação por consulta**: eles somam 43% das consultas das fases críticas e quase sempre são previstos como `normal`. Nos sensores afetados, o F1 macro é 0,77. Isso indicou que a melhoria seguinte estava na unidade de decisão (janelas de tempo e agregação por gateway), e não em novas variações do cenário.
+- **Alarmes falsos**: na execução sem desastre, 20% das consultas foram classificadas como alguma fase de desastre.
+- A divisão aleatória 70/30 da v2 dá 0,63, contra 0,56 com execuções separadas.
 
 ### 9.6 Comparação de modelos (notebook 04)
 
@@ -983,20 +983,20 @@ Dataset v2, sempre testando em uma execução que o modelo não viu. Configuraç
 
 | Modelo | F1 macro | Acurácia | F1 por execução | Alarmes falsos (execução sem desastre) |
 |:--|--:|--:|--:|--:|
-| **Random Forest** | **0,82** | **0,84** | 0,81 ± 0,04 | 2,0% |
-| SVM | 0,81 | 0,83 | 0,80 ± 0,03 | 0,0% |
-| Gradient Boosting | 0,79 | 0,82 | 0,79 ± 0,03 | 5,7% |
-| XGBoost | 0,79 | 0,81 | 0,79 ± 0,05 | 8,6% |
-| Regressão Logística | 0,79 | 0,81 | 0,77 ± 0,04 | 2,1% |
-| KNN | 0,77 | 0,80 | 0,77 ± 0,04 | 1,0% |
-| Árvore de Decisão | 0,70 | 0,72 | 0,69 ± 0,06 | 19,3% |
+| **SVM** | **0,81** | **0,83** | 0,80 ± 0,02 | 0,1% |
+| **Random Forest** | 0,80 | 0,82 | 0,79 ± 0,04 | 0,1% |
+| Gradient Boosting | 0,79 | 0,81 | 0,77 ± 0,05 | 2,0% |
+| Regressão Logística | 0,79 | 0,82 | 0,78 ± 0,04 | 0,2% |
+| XGBoost | 0,77 | 0,80 | 0,76 ± 0,05 | 2,3% |
+| KNN | 0,76 | 0,79 | 0,75 ± 0,03 | 0,8% |
+| Árvore de Decisão | 0,72 | 0,75 | 0,71 ± 0,04 | 6,2% |
 
-Hiperparâmetros padrão; o ajuste por validação cruzada agrupada por execução muda o F1 macro em no máximo 0,01.
+Hiperparâmetros padrão. O ajuste por validação cruzada agrupada por execução muda o F1 macro de −0,01 a +0,03, e, ajustados, SVM e Random Forest empatam (0,81). Com os hiperparâmetros padrão, a diferença entre os dois não é significativa (+0,007, de −0,013 a 0,031). O Random Forest segue como modelo principal nos notebooks 05 e 06, e o SVM como confirmação.
 
-- **As janelas são o maior ganho:** +0,20 a +0,30 de F1 macro em todos os modelos (Random Forest: 0,55 → 0,82). Os controles, antes quase sempre previstos como `normal`, passam a acertar de 61% a 83% das fases críticas.
-- **Rede e bateria melhoram todos os modelos.** Com janelas, o F1 macro vai de 0,56–0,66 (só sensores) a 0,70–0,82 (conjunto completo).
-- **Atributos mais importantes:** temperatura máxima do gateway, taxa de descarga (do gateway e do sensor) e fração de falhas do gateway.
-- **Erros restantes:** concentram-se no primeiro minuto de cada fase, porque a janela ainda contém a fase anterior. O pós-desastre é confundido com o desastre (23%), e o pré-desastre com o normal (12%).
+- **As janelas são o maior ganho:** +0,22 a +0,29 de F1 macro em todos os modelos (Random Forest: 0,56 → 0,80). Os controles, antes quase sempre previstos como `normal` (de 3% a 5% de acerto nas fases críticas), passam a acertar de 55% a 82%.
+- **Rede e bateria melhoram todos os modelos.** Com janelas, o F1 macro vai de 0,61–0,68 (só sensores) a 0,72–0,81 (conjunto completo).
+- **Atributos mais importantes:** taxa de descarga média do gateway, temperatura máxima do gateway, taxa de descarga do sensor e fração de falhas do gateway.
+- **Erros restantes:** concentram-se no primeiro minuto de cada fase, porque a janela ainda contém a fase anterior. O pós-desastre é confundido com o desastre (23%), e o pré-desastre com o normal (14%).
 
 ### 9.7 Composição dos estados (notebook 05)
 
@@ -1004,10 +1004,10 @@ A v3 tem oito composições, com nove execuções cada: só normal, desastre sú
 
 | Modelo | Treino na v2, teste na v3 | v3, execução nova | v3, composição nova |
 |:--|--:|--:|--:|
-| Random Forest | 0,81 | **0,85** | **0,83** |
-| SVM | **0,82** | 0,83 | 0,81 |
-| Regressão Logística | 0,79 | 0,78 | 0,76 |
-| Random Forest sem janelas | 0,56 | 0,58 | 0,57 |
+| Random Forest | 0,78 | **0,84** | **0,80** |
+| SVM | **0,79** | 0,81 | 0,79 |
+| Regressão Logística | 0,78 | 0,76 | 0,74 |
+| Random Forest sem janelas | 0,55 | 0,57 | 0,55 |
 
 **Os sete modelos e uma regra de limiares.** O notebook também repete na v3 a comparação do 04, com intervalo de 95% da diferença para o Random Forest (`intervalos_entre_modelos.csv`). Serve para conferir se a ordem obtida na v2 se mantém, e não para escolher outro modelo. A referência sem modelo é uma regra de três perguntas sobre as janelas de 60 s do gateway:
 
@@ -1017,12 +1017,12 @@ A v3 tem oito composições, com nove execuções cada: só normal, desastre sú
 
 A forma da regra foi definida pelos valores da seção 2.3, antes de ver qualquer resultado. Só os três limiares são calibrados, no treino de cada rodada, com as mesmas divisões dos modelos (`limiares_da_regra.csv`). O pré e o pós-desastre têm quase a mesma temperatura e a mesma descarga, e por isso a terceira pergunta é o ponto fraco esperado.
 
-- **Os modelos não dependem da sequência da v2.** Treinado só nela, o Random Forest mantém 0,81 nas composições novas, contra 0,82 na própria v2.
-- **Uma composição nunca vista custa pouco:** de 0,02 a 0,03 de F1 macro.
+- **Os modelos dependem pouco da sequência da v2.** Treinado só nela, o Random Forest chega a 0,78 nas composições novas, contra 0,80 na própria v2.
+- **Uma composição nunca vista custa pouco:** de 0,02 a 0,04 de F1 macro.
 - **Estados que não existem na execução são raros:** de 2% a 5% das consultas com janelas, contra 11% a 14% sem elas.
-- **A volta ao normal é reconhecida com atraso.** Depois de um alerta que não evolui, quase nenhum acerto no primeiro minuto (0% a 7%) e de 91% a 98% depois de 150 s. Por isso, essa é a composição mais difícil (0,75 com ela fora do treino).
-- **A evolução das fases pesa mais do que a composição.** Pós-desastre lento: 55% a 58% de acerto; desastre progressivo: 81% a 82%, contra 89% no brusco. Com o modelo da v2, que só viu desastres bruscos, o progressivo cai para 70%.
-- **Pré-desastre intenso já no início** é difícil para o Random Forest (60% a 73%), mas não para o SVM (84% a 93%).
+- **A volta ao normal é reconhecida com atraso.** Depois de um alerta que não evolui, pouco acerto no primeiro minuto (0% a 15%) e de 83% a 97% depois de 150 s. Por isso, essa é a composição mais difícil (0,75 com ela fora do treino).
+- **A evolução das fases pesa mais do que a composição.** Pós-desastre lento: 53% a 56% de acerto; desastre progressivo: 80% a 82%, contra 88% no brusco. Com o modelo da v2, que só viu desastres bruscos, o progressivo cai para 67%.
+- **Pré-desastre intenso já no início** é difícil para o Random Forest (56% a 71%), e menos para o SVM (73% a 87%).
 
 ### 9.8 Janelas temporais (notebook 06)
 
@@ -1030,16 +1030,18 @@ Tamanho das janelas na v3: 25 configurações (janelas únicas de 15 a 300 s, co
 
 | Configuração | RF, execução nova | RF, composição nova | SVM, execução nova | SVM, composição nova |
 |:--|--:|--:|--:|--:|
-| 60 s (configuração principal) | 0,85 | 0,83 | 0,83 | 0,81 |
-| **30 s + 180 s** | 0,89 | **0,85** | 0,88 | **0,86** |
-| 30 s + 120 s | 0,88 | **0,85** | 0,87 | 0,85 |
-| 30 s + 300 s | **0,89** | 0,82 | **0,89** | 0,82 |
+| 60 s (configuração principal) | 0,84 | 0,80 | 0,81 | 0,79 |
+| 30 s + 180 s | 0,87 | **0,82** | 0,88 | **0,84** |
+| 30 s + 300 s | **0,90** | 0,81 | **0,89** | 0,82 |
 
-- **Combinar uma janela de 30 s com uma de 120 ou 180 s ganha nas duas avaliações e nos dois modelos:** +0,03 a +0,04 em composição nova, reação mais rápida e menos trocas de previsão. O ganho maior está no pós-desastre: no primeiro minuto, cerca de 34% de acerto, contra 21% com 60 s.
-- **Janelas longas demais decoram a sequência das fases.** Com 300 s, o ganho em execução nova some em composição nova; com medidas de mudança, a queda chega a 0,68.
-- **Sozinha, nenhuma janela supera a de 60 s**, e as medidas de mudança só ajudam nas duas avaliações com janelas curtas (+0,01 a +0,02).
+- **Combinar uma janela de 30 s com uma de 120 ou 180 s ganha nas duas avaliações e nos dois modelos** (+0,02 a +0,06), com reação mais rápida e menos trocas de previsão. O ganho maior está no pós-desastre: o atraso mediano cai de 86 s para 67 s.
+- **Janelas longas demais decoram a sequência das fases.** Com 300 s, o ganho em execução nova quase some em composição nova, e muitos sensores deixam de reconhecer a volta ao normal.
+- **Sozinha, nenhuma janela supera a de 60 s**, e as medidas de mudança acrescentam pouco (cerca de +0,01 com janelas curtas).
+- **A regra de escolha decide.** Sorteando execuções, a maior média das duas avaliações escolhe 30 s + 300 s em 82% das vezes, e o maior pior caso escolhe 30 s + 180 s em 73% (`estabilidade_escolha.csv`).
 
-A avaliação em execuções inéditas está no fim do notebook, com o resultado em `intervalos_execucoes_ineditas.csv` e `metricas_execucoes_ineditas.csv`.
+**Execuções inéditas** (seção 3.5). A regra escrita antes da coleta, a maior média, levou 30 s + 300 s ao teste. O ganho sobre a janela de 60 s foi confirmado em execução nova (+0,050, de 0,035 a 0,069) e não em composição nova (+0,001, de −0,022 a 0,025); lá, 60% dos sensores nunca reconheceram a volta ao normal. A janela de 60 s manteve o resultado da v3 (Random Forest 0,84 e 0,81) e ficou 0,21 a 0,22 acima da regra de limiares (`intervalos_execucoes_ineditas.csv`, `metricas_execucoes_ineditas.csv`).
+
+A configuração recomendada continua a de 60 s (`JANELAS_FINAIS`). As combinações de 30 s com 120 ou 180 s ficam como hipótese: ganharam na v3, mas não passaram por execuções inéditas.
 
 ### 9.9 Executar um notebook só
 
@@ -1053,9 +1055,9 @@ O `uv` cria o ambiente na primeira vez. Cada notebook confere o resultado gravad
 |:--|--:|
 | 01 e 02 | 2 min |
 | 03 | 4 min |
-| 04 | 1h10 (estimativa) |
-| 05 | 50 min (estimativa) |
-| 06 | 5 h (estimativa) |
+| 04 | 1h30 (estimativa: o ajuste foi medido em partes) |
+| 05 | 45 min |
+| 06 | 4 h |
 
 Os notebooks 02 a 06 guardam os treinos em `modelos/.previsoes/`, fora do git (`guardar` e `prever_rodadas`, em `comum.py`). Uma execução interrompida continua de onde parou, e mudar só um gráfico, uma tabela ou um texto não treina nada de novo. Se os dados, os atributos, o modelo, a divisão, o código do treino ou a versão das bibliotecas mudarem, o treino é refeito. O código do treino inclui as funções e classes de `modelos/` que ele usa; comentários e formatação não contam. Para nada escapar, o treino precisa chamar essas funções pelo nome; as formas que esconderiam uma mudança (`modulo.funcao`, `functools.partial`, `functools.cache`) são recusadas com erro. Cada arquivo tem também a nota de cada classe, para análises futuras. Para forçar tudo do zero, apague a pasta.
 

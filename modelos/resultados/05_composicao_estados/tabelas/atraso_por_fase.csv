@@ -1,0 +1,109 @@
+avaliação,modelo,fase,mudanças,atraso mediano (s),reconhecidas em 60 s,nunca reconhecidas
+v2 → v3,Árvore de Decisão,disaster,456,61.9670,0.4715,0.0197
+v2 → v3,Árvore de Decisão,normal,86,176.2590,0.0000,0.0349
+v2 → v3,Árvore de Decisão,post_disaster,284,76.8075,0.3486,0.0000
+v2 → v3,Árvore de Decisão,pre_disaster,267,48.3745,0.7079,0.0000
+v2 → v3,Random Forest,disaster,456,60.5676,0.4912,0.0088
+v2 → v3,Random Forest,normal,86,185.2534,0.0000,0.0465
+v2 → v3,Random Forest,post_disaster,284,79.3957,0.3627,0.0070
+v2 → v3,Random Forest,pre_disaster,267,49.1081,0.7154,0.0000
+v2 → v3,Regressão Logística,disaster,456,67.5823,0.4079,0.0000
+v2 → v3,Regressão Logística,normal,86,152.6118,0.0000,0.0000
+v2 → v3,Regressão Logística,post_disaster,284,63.7678,0.4472,0.0000
+v2 → v3,Regressão Logística,pre_disaster,267,68.4769,0.2809,0.0000
+v2 → v3,KNN,disaster,456,71.3307,0.3794,0.0000
+v2 → v3,KNN,normal,86,129.3917,0.0000,0.0000
+v2 → v3,KNN,post_disaster,284,79.7955,0.3486,0.0352
+v2 → v3,KNN,pre_disaster,267,80.9136,0.2884,0.0000
+v2 → v3,SVM,disaster,456,61.7894,0.4759,0.0022
+v2 → v3,SVM,normal,86,140.6626,0.0000,0.0000
+v2 → v3,SVM,post_disaster,284,73.8002,0.4014,0.0141
+v2 → v3,SVM,pre_disaster,267,80.5794,0.2247,0.0000
+v2 → v3,Gradient Boosting,disaster,456,59.6896,0.5022,0.0110
+v2 → v3,Gradient Boosting,normal,86,178.1265,0.0000,0.0000
+v2 → v3,Gradient Boosting,post_disaster,284,80.1236,0.3592,0.0317
+v2 → v3,Gradient Boosting,pre_disaster,267,50.2047,0.6891,0.0000
+v2 → v3,XGBoost,disaster,456,58.6164,0.5197,0.0066
+v2 → v3,XGBoost,normal,86,179.9987,0.0000,0.0000
+v2 → v3,XGBoost,post_disaster,284,79.0046,0.3627,0.0423
+v2 → v3,XGBoost,pre_disaster,267,52.2097,0.6592,0.0000
+v2 → v3,Random Forest sem janelas,disaster,456,129.2918,0.1009,0.3838
+v2 → v3,Random Forest sem janelas,normal,86,121.3615,0.3372,0.0233
+v2 → v3,Random Forest sem janelas,post_disaster,284,132.2576,0.2535,0.4155
+v2 → v3,Random Forest sem janelas,pre_disaster,267,60.4532,0.4944,0.3521
+v2 → v3,Regra de limiares,disaster,456,112.1155,0.0746,0.1228
+v2 → v3,Regra de limiares,normal,86,140.0096,0.0000,0.0000
+v2 → v3,Regra de limiares,post_disaster,284,155.2763,0.2394,0.3099
+v2 → v3,Regra de limiares,pre_disaster,267,44.9153,0.7116,0.0000
+Execução nova,Árvore de Decisão,disaster,456,47.6736,0.7083,0.0000
+Execução nova,Árvore de Decisão,normal,86,96.5525,0.0581,0.0000
+Execução nova,Árvore de Decisão,post_disaster,284,71.4077,0.4155,0.0246
+Execução nova,Árvore de Decisão,pre_disaster,267,50.5043,0.6255,0.0000
+Execução nova,Random Forest,disaster,456,47.5529,0.7346,0.0000
+Execução nova,Random Forest,normal,86,81.3952,0.2326,0.0000
+Execução nova,Random Forest,post_disaster,284,85.9552,0.2606,0.0035
+Execução nova,Random Forest,pre_disaster,267,53.4719,0.6442,0.0000
+Execução nova,Regressão Logística,disaster,456,57.0829,0.5373,0.0000
+Execução nova,Regressão Logística,normal,86,118.1458,0.0000,0.0000
+Execução nova,Regressão Logística,post_disaster,284,91.5458,0.2641,0.0352
+Execução nova,Regressão Logística,pre_disaster,267,102.0501,0.0749,0.0000
+Execução nova,KNN,disaster,456,60.6101,0.4890,0.0000
+Execução nova,KNN,normal,86,124.0196,0.0116,0.0000
+Execução nova,KNN,post_disaster,284,87.7287,0.2782,0.0246
+Execução nova,KNN,pre_disaster,267,81.9714,0.1985,0.0000
+Execução nova,SVM,disaster,456,51.7755,0.6009,0.0000
+Execução nova,SVM,normal,86,109.0358,0.0233,0.0000
+Execução nova,SVM,post_disaster,284,83.5395,0.2993,0.0000
+Execução nova,SVM,pre_disaster,267,88.4963,0.1610,0.0000
+Execução nova,Gradient Boosting,disaster,456,46.9788,0.7193,0.0000
+Execução nova,Gradient Boosting,normal,86,80.2351,0.2558,0.0000
+Execução nova,Gradient Boosting,post_disaster,284,76.3900,0.3556,0.0176
+Execução nova,Gradient Boosting,pre_disaster,267,54.2673,0.6292,0.0000
+Execução nova,XGBoost,disaster,456,47.2720,0.7281,0.0000
+Execução nova,XGBoost,normal,86,79.6759,0.2674,0.0000
+Execução nova,XGBoost,post_disaster,284,77.5605,0.3099,0.0246
+Execução nova,XGBoost,pre_disaster,267,54.6793,0.6180,0.0000
+Execução nova,Random Forest sem janelas,disaster,456,86.3614,0.3136,0.3838
+Execução nova,Random Forest sem janelas,normal,86,65.9989,0.4767,0.0116
+Execução nova,Random Forest sem janelas,post_disaster,284,156.3785,0.1937,0.4155
+Execução nova,Random Forest sem janelas,pre_disaster,267,66.4032,0.4382,0.3933
+Execução nova,Regra de limiares,disaster,456,96.8115,0.1294,0.0504
+Execução nova,Regra de limiares,normal,86,137.7736,0.0000,0.0000
+Execução nova,Regra de limiares,post_disaster,284,216.2955,0.1831,0.4190
+Execução nova,Regra de limiares,pre_disaster,267,48.8595,0.6554,0.0000
+Composição nova,Árvore de Decisão,disaster,456,49.6403,0.6623,0.0000
+Composição nova,Árvore de Decisão,normal,86,172.4157,0.0000,0.0000
+Composição nova,Árvore de Decisão,post_disaster,284,78.5696,0.3275,0.0563
+Composição nova,Árvore de Decisão,pre_disaster,267,55.1423,0.5655,0.0000
+Composição nova,Random Forest,disaster,456,48.3640,0.7018,0.0000
+Composição nova,Random Forest,normal,86,175.0393,0.0000,0.0000
+Composição nova,Random Forest,post_disaster,284,89.2121,0.2148,0.0141
+Composição nova,Random Forest,pre_disaster,267,54.4612,0.6067,0.0000
+Composição nova,Regressão Logística,disaster,456,60.4815,0.4934,0.0000
+Composição nova,Regressão Logística,normal,86,154.1052,0.0000,0.0000
+Composição nova,Regressão Logística,post_disaster,284,102.8843,0.2359,0.0775
+Composição nova,Regressão Logística,pre_disaster,267,91.5289,0.1124,0.0112
+Composição nova,KNN,disaster,456,63.9641,0.4539,0.0000
+Composição nova,KNN,normal,86,130.0037,0.0000,0.0000
+Composição nova,KNN,post_disaster,284,98.3639,0.2359,0.0528
+Composição nova,KNN,pre_disaster,267,88.2864,0.1798,0.0000
+Composição nova,SVM,disaster,456,53.9304,0.5746,0.0000
+Composição nova,SVM,normal,86,150.2425,0.0000,0.0000
+Composição nova,SVM,post_disaster,284,86.5318,0.2570,0.0070
+Composição nova,SVM,pre_disaster,267,90.0292,0.1348,0.0000
+Composição nova,Gradient Boosting,disaster,456,47.6725,0.6952,0.0000
+Composição nova,Gradient Boosting,normal,86,175.0393,0.0000,0.0000
+Composição nova,Gradient Boosting,post_disaster,284,83.7145,0.3063,0.0282
+Composição nova,Gradient Boosting,pre_disaster,267,54.6411,0.6217,0.0000
+Composição nova,XGBoost,disaster,456,47.6783,0.7018,0.0000
+Composição nova,XGBoost,normal,86,175.0393,0.0000,0.0000
+Composição nova,XGBoost,post_disaster,284,82.3013,0.2817,0.0211
+Composição nova,XGBoost,pre_disaster,267,56.3810,0.5693,0.0000
+Composição nova,Random Forest sem janelas,disaster,456,89.6184,0.2961,0.3860
+Composição nova,Random Forest sem janelas,normal,86,115.2996,0.3721,0.0000
+Composição nova,Random Forest sem janelas,post_disaster,284,159.0308,0.1972,0.4190
+Composição nova,Random Forest sem janelas,pre_disaster,267,67.5110,0.4195,0.3858
+Composição nova,Regra de limiares,disaster,456,97.1137,0.1491,0.0373
+Composição nova,Regra de limiares,normal,86,137.0999,0.0000,0.0000
+Composição nova,Regra de limiares,post_disaster,284,236.4736,0.1655,0.4366
+Composição nova,Regra de limiares,pre_disaster,267,54.8647,0.5693,0.0037

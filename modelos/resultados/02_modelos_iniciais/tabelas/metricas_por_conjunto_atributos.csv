@@ -1,0 +1,41 @@
+conjunto,modelo,protocolo,F1 (macro),acurácia
+Sensores,Árvore de Decisão,Aleatório 70/30,0.3675,0.3819
+Sensores,Árvore de Decisão,Por gateway,0.3681,0.3813
+Sensores,Random Forest,Aleatório 70/30,0.3869,0.4078
+Sensores,Random Forest,Por gateway,0.3904,0.4104
+Sensores,Regressão Logística,Aleatório 70/30,0.3240,0.3430
+Sensores,Regressão Logística,Por gateway,0.3343,0.3589
+Sensores,KNN,Aleatório 70/30,0.4073,0.4385
+Sensores,KNN,Por gateway,0.3143,0.3633
+Sensores + bateria,Árvore de Decisão,Aleatório 70/30,0.7412,0.7443
+Sensores + bateria,Árvore de Decisão,Por gateway,0.7402,0.7441
+Sensores + bateria,Random Forest,Aleatório 70/30,0.7176,0.7184
+Sensores + bateria,Random Forest,Por gateway,0.7457,0.7494
+Sensores + bateria,Regressão Logística,Aleatório 70/30,0.4706,0.4854
+Sensores + bateria,Regressão Logística,Por gateway,0.4576,0.4760
+Sensores + bateria,KNN,Aleatório 70/30,0.5427,0.5744
+Sensores + bateria,KNN,Por gateway,0.5409,0.5512
+Sensores + rede,Árvore de Decisão,Aleatório 70/30,0.4865,0.4854
+Sensores + rede,Árvore de Decisão,Por gateway,0.4948,0.4978
+Sensores + rede,Random Forest,Aleatório 70/30,0.5615,0.5663
+Sensores + rede,Random Forest,Por gateway,0.5465,0.5566
+Sensores + rede,Regressão Logística,Aleatório 70/30,0.5588,0.5793
+Sensores + rede,Regressão Logística,Por gateway,0.5443,0.5658
+Sensores + rede,KNN,Aleatório 70/30,0.5597,0.5696
+Sensores + rede,KNN,Por gateway,0.4863,0.5245
+Sensores + rede + bateria,Árvore de Decisão,Aleatório 70/30,0.7911,0.7977
+Sensores + rede + bateria,Árvore de Decisão,Por gateway,0.7567,0.7630
+Sensores + rede + bateria,Random Forest,Aleatório 70/30,0.8198,0.8252
+Sensores + rede + bateria,Random Forest,Por gateway,0.7897,0.7950
+Sensores + rede + bateria,Regressão Logística,Aleatório 70/30,0.6539,0.6683
+Sensores + rede + bateria,Regressão Logística,Por gateway,0.6394,0.6513
+Sensores + rede + bateria,KNN,Aleatório 70/30,0.6600,0.6634
+Sensores + rede + bateria,KNN,Por gateway,0.6103,0.6202
+Apenas bateria (diagnóstico),Árvore de Decisão,Aleatório 70/30,0.6654,0.6699
+Apenas bateria (diagnóstico),Árvore de Decisão,Por gateway,0.7032,0.7081
+Apenas bateria (diagnóstico),Random Forest,Aleatório 70/30,0.6359,0.6343
+Apenas bateria (diagnóstico),Random Forest,Por gateway,0.7103,0.7149
+Apenas bateria (diagnóstico),Regressão Logística,Aleatório 70/30,0.4039,0.4401
+Apenas bateria (diagnóstico),Regressão Logística,Por gateway,0.4012,0.4400
+Apenas bateria (diagnóstico),KNN,Aleatório 70/30,0.6906,0.6942
+Apenas bateria (diagnóstico),KNN,Por gateway,0.6452,0.6547

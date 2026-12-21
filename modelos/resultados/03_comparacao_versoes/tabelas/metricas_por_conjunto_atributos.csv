@@ -1,0 +1,65 @@
+versão,protocolo,conjunto,modelo,F1 (macro),acurácia
+v1,Por gateway,Sensores,Árvore de Decisão,0.3681,0.3813
+v1,Por gateway,Sensores,Random Forest,0.3904,0.4104
+v1,Por gateway,Sensores,Regressão Logística,0.3343,0.3589
+v1,Por gateway,Sensores,KNN,0.3143,0.3633
+v1,Por gateway,Sensores + rede,Árvore de Decisão,0.4948,0.4978
+v1,Por gateway,Sensores + rede,Random Forest,0.5465,0.5566
+v1,Por gateway,Sensores + rede,Regressão Logística,0.5443,0.5658
+v1,Por gateway,Sensores + rede,KNN,0.4863,0.5245
+v1,Por gateway,Sensores + bateria (nível),Árvore de Decisão,0.7402,0.7441
+v1,Por gateway,Sensores + bateria (nível),Random Forest,0.7457,0.7494
+v1,Por gateway,Sensores + bateria (nível),Regressão Logística,0.4576,0.4760
+v1,Por gateway,Sensores + bateria (nível),KNN,0.5409,0.5512
+v1,Por gateway,Sensores + bateria (taxa),Árvore de Decisão,0.6427,0.6527
+v1,Por gateway,Sensores + bateria (taxa),Random Forest,0.6408,0.6595
+v1,Por gateway,Sensores + bateria (taxa),Regressão Logística,0.4270,0.4687
+v1,Por gateway,Sensores + bateria (taxa),KNN,0.3921,0.4473
+v1,Por gateway,Sensores + rede + bateria (nível),Árvore de Decisão,0.7567,0.7630
+v1,Por gateway,Sensores + rede + bateria (nível),Random Forest,0.7897,0.7950
+v1,Por gateway,Sensores + rede + bateria (nível),Regressão Logística,0.6394,0.6513
+v1,Por gateway,Sensores + rede + bateria (nível),KNN,0.6103,0.6202
+v1,Por gateway,Sensores + rede + bateria (taxa),Árvore de Decisão,0.6798,0.6892
+v1,Por gateway,Sensores + rede + bateria (taxa),Random Forest,0.7222,0.7329
+v1,Por gateway,Sensores + rede + bateria (taxa),Regressão Logística,0.5752,0.5983
+v1,Por gateway,Sensores + rede + bateria (taxa),KNN,0.4965,0.5381
+v1,Por gateway,Apenas bateria (nível),Árvore de Decisão,0.7032,0.7081
+v1,Por gateway,Apenas bateria (nível),Random Forest,0.7103,0.7149
+v1,Por gateway,Apenas bateria (nível),Regressão Logística,0.4012,0.4400
+v1,Por gateway,Apenas bateria (nível),KNN,0.6452,0.6547
+v1,Por gateway,Apenas bateria (taxa),Árvore de Decisão,0.6471,0.6605
+v1,Por gateway,Apenas bateria (taxa),Random Forest,0.6647,0.6765
+v1,Por gateway,Apenas bateria (taxa),Regressão Logística,0.4551,0.5051
+v1,Por gateway,Apenas bateria (taxa),KNN,0.5700,0.6105
+v2,Uma execução de fora,Sensores,Árvore de Decisão,0.3299,0.3683
+v2,Uma execução de fora,Sensores,Random Forest,0.3390,0.3890
+v2,Uma execução de fora,Sensores,Regressão Logística,0.2163,0.3752
+v2,Uma execução de fora,Sensores,KNN,0.2809,0.3838
+v2,Uma execução de fora,Sensores + rede,Árvore de Decisão,0.3962,0.4197
+v2,Uma execução de fora,Sensores + rede,Random Forest,0.4403,0.4890
+v2,Uma execução de fora,Sensores + rede,Regressão Logística,0.4293,0.5124
+v2,Uma execução de fora,Sensores + rede,KNN,0.4197,0.4912
+v2,Uma execução de fora,Sensores + bateria (nível),Árvore de Decisão,0.4035,0.4204
+v2,Uma execução de fora,Sensores + bateria (nível),Random Forest,0.4358,0.4695
+v2,Uma execução de fora,Sensores + bateria (nível),Regressão Logística,0.3424,0.4316
+v2,Uma execução de fora,Sensores + bateria (nível),KNN,0.3945,0.4531
+v2,Uma execução de fora,Sensores + bateria (taxa),Árvore de Decisão,0.4771,0.4871
+v2,Uma execução de fora,Sensores + bateria (taxa),Random Forest,0.5180,0.5583
+v2,Uma execução de fora,Sensores + bateria (taxa),Regressão Logística,0.3926,0.4994
+v2,Uma execução de fora,Sensores + bateria (taxa),KNN,0.4349,0.5084
+v2,Uma execução de fora,Sensores + rede + bateria (nível),Árvore de Decisão,0.4496,0.4621
+v2,Uma execução de fora,Sensores + rede + bateria (nível),Random Forest,0.5091,0.5361
+v2,Uma execução de fora,Sensores + rede + bateria (nível),Regressão Logística,0.4893,0.5531
+v2,Uma execução de fora,Sensores + rede + bateria (nível),KNN,0.4977,0.5415
+v2,Uma execução de fora,Sensores + rede + bateria (taxa),Árvore de Decisão,0.4902,0.4972
+v2,Uma execução de fora,Sensores + rede + bateria (taxa),Random Forest,0.5593,0.5893
+v2,Uma execução de fora,Sensores + rede + bateria (taxa),Regressão Logística,0.4976,0.5739
+v2,Uma execução de fora,Sensores + rede + bateria (taxa),KNN,0.4820,0.5433
+v2,Uma execução de fora,Apenas bateria (nível),Árvore de Decisão,0.3474,0.3720
+v2,Uma execução de fora,Apenas bateria (nível),Random Forest,0.3486,0.3645
+v2,Uma execução de fora,Apenas bateria (nível),Regressão Logística,0.2564,0.4194
+v2,Uma execução de fora,Apenas bateria (nível),KNN,0.2982,0.3448
+v2,Uma execução de fora,Apenas bateria (taxa),Árvore de Decisão,0.4562,0.4654
+v2,Uma execução de fora,Apenas bateria (taxa),Random Forest,0.4416,0.4496
+v2,Uma execução de fora,Apenas bateria (taxa),Regressão Logística,0.3782,0.4996
+v2,Uma execução de fora,Apenas bateria (taxa),KNN,0.4390,0.4797

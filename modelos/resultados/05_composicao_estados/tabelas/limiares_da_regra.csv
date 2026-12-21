@@ -1,0 +1,10 @@
+treino,descarga (p.p./min),temperatura máxima (°C),fração de falhas
+v2,0.9448,32.7907,0.1228
+v3 sem Normal,0.7493,32.8288,0.1765
+v3 sem Normal → Desastre,0.7699,32.8420,0.1731
+v3 sem Normal → Pré → Normal,0.7650,33.3685,0.0755
+v3 sem Normal → Pré → Desastre,0.7951,32.9149,0.0758
+v3 sem Normal → Desastre → Pós,0.7794,33.0762,0.1636
+v3 sem Normal → Pré → Desastre → Pós,0.7496,33.5485,0.1739
+v3 sem Pré → Desastre,0.7381,32.9778,0.0755
+v3 sem Desastre → Pós,0.7199,32.9647,0.1714

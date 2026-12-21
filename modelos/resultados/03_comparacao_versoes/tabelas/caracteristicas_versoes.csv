@@ -1,0 +1,20 @@
+,Versão 1,Versão 2
+Cenário,thermal-event-v1,thermal-event-v2
+Execuções (com desastre / sem desastre),1 / 0,7 / 1
+Sensores por execução,10–10,8–12
+Duração do ciclo (s),1200–1200,1110–1320
+Carga na 1ª leitura (%),94–100,60–100
+Papéis (controle / degradação / energia / rede),2 / 4 / 2 / 2,38 / 30 / 7 / 8
+Perturbações benignas,0,15
+Tentativas,2064,17842
+Cruzaram fronteira de fase,5,13
+Disponibilidade geral,"82,6%","89,9%"
+Normal: tentativas (%),"584 (28,3%)","6666 (37,4%)"
+Normal: disponibilidade,"98,8%","98,6%"
+Pré-desastre: tentativas (%),"546 (26,5%)","3730 (20,9%)"
+Pré-desastre: disponibilidade,"94,9%","95,3%"
+Desastre: tentativas (%),"415 (20,1%)","3632 (20,4%)"
+Desastre: disponibilidade,"60,2%","75,7%"
+Pós-desastre: tentativas (%),"519 (25,1%)","3814 (21,4%)"
+Pós-desastre: disponibilidade,"69,2%","82,8%"
+Colunas,26,26

@@ -301,7 +301,7 @@ def build_parser():
             ("organizar", per_version(organizar), "transforma as coletas brutas no dataset rotulado")):
         stage = add_stage(name, function, help_text, long=name == "coleta")
         stage.add_argument("version", nargs="?", default="v3", choices=(*VERSIONS, "todas"), metavar="VERSAO")
-    notebooks = add_stage("modelos", lambda args: modelos(args.numbers), "executa os notebooks, cerca de 7 h na "
+    notebooks = add_stage("modelos", lambda args: modelos(args.numbers), "executa os notebooks, cerca de 6h30 na "
                           "primeira vez; os treinos ficam guardados em modelos/.previsoes/ e não são refeitos se nada "
                           "mudar", long=True)
     notebooks.add_argument("numbers", nargs="*", metavar="NOTEBOOK", choices=NOTEBOOKS,

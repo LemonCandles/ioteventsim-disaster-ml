@@ -1,0 +1,28 @@
+avaliação,modelo,atraso mediano (s),reconhecidas em 60 s,nunca reconhecidas,alarmes falsos por hora
+v2 → v3,Árvore de Decisão,63.3876,0.4602,0.0110,7.3219
+Execução nova,Árvore de Decisão,55.6843,0.5608,0.0064,8.0091
+Composição nova,Árvore de Decisão,60.0762,0.4995,0.0146,8.1026
+v2 → v3,Random Forest,61.8918,0.4739,0.0091,1.3260
+Execução nova,Random Forest,57.2741,0.5499,0.0009,1.0641
+Composição nova,Random Forest,60.2534,0.4968,0.0037,0.8860
+v2 → v3,Regressão Logística,69.9104,0.3550,0.0000,0.3985
+Execução nova,Regressão Logística,76.5851,0.3111,0.0091,0.5724
+Composição nova,Regressão Logística,76.5315,0.2946,0.0229,0.7146
+v2 → v3,KNN,80.4869,0.3193,0.0091,1.5251
+Execução nova,KNN,77.4532,0.3257,0.0064,0.3761
+Composição nova,KNN,81.4434,0.2946,0.0137,0.2627
+v2 → v3,SVM,72.2424,0.3577,0.0046,0.1651
+Execução nova,SVM,70.3752,0.3696,0.0000,0.2935
+Composição nova,SVM,73.3087,0.3394,0.0018,0.1160
+v2 → v3,Gradient Boosting,62.5398,0.4712,0.0128,2.7480
+Execução nova,Gradient Boosting,55.0703,0.5663,0.0046,1.7083
+Composição nova,Gradient Boosting,58.4104,0.5215,0.0073,1.5722
+v2 → v3,XGBoost,62.2038,0.4721,0.0137,1.4065
+Execução nova,XGBoost,56.4030,0.5563,0.0064,1.4806
+Composição nova,XGBoost,59.6097,0.5050,0.0055,0.9862
+v2 → v3,Random Forest sem janelas,116.3987,0.2553,0.3559,6.7997
+Execução nova,Random Forest sem janelas,91.6854,0.3257,0.3651,3.9220
+Composição nova,Random Forest sem janelas,104.6552,0.3065,0.3641,5.2554
+v2 → v3,Regra de limiares,105.2662,0.2672,0.1317,4.9998
+Execução nova,Regra de limiares,98.4597,0.2617,0.1299,3.7674
+Composição nova,Regra de limiares,100.5852,0.2443,0.1299,3.6143

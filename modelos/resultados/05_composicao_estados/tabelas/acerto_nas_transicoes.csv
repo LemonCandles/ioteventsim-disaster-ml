@@ -1,0 +1,28 @@
+modelo,avaliação,consultas em transição,acerto em transição,acerto fora,erros em transição
+Árvore de Decisão,v2 → v3,0.1995,0.4855,0.8128,0.4065
+Árvore de Decisão,Execução nova,0.1995,0.5343,0.8488,0.4343
+Árvore de Decisão,Composição nova,0.1995,0.4886,0.8258,0.4224
+Random Forest,v2 → v3,0.1995,0.5001,0.9040,0.5648
+Random Forest,Execução nova,0.1995,0.5561,0.9532,0.7028
+Random Forest,Composição nova,0.1995,0.5050,0.9280,0.6313
+Regressão Logística,v2 → v3,0.1995,0.4569,0.9166,0.6187
+Regressão Logística,Execução nova,0.1995,0.3597,0.9258,0.6825
+Regressão Logística,Composição nova,0.1995,0.3416,0.9071,0.6385
+KNN,v2 → v3,0.1995,0.3991,0.9054,0.6130
+KNN,Execução nova,0.1995,0.4207,0.9384,0.7009
+KNN,Composição nova,0.1995,0.3793,0.9253,0.6742
+SVM,v2 → v3,0.1995,0.4303,0.9329,0.6790
+SVM,Execução nova,0.1995,0.4247,0.9567,0.7682
+SVM,Composição nova,0.1995,0.3937,0.9408,0.7184
+Gradient Boosting,v2 → v3,0.1995,0.5071,0.8744,0.4945
+Gradient Boosting,Execução nova,0.1995,0.5656,0.9337,0.6203
+Gradient Boosting,Composição nova,0.1995,0.5110,0.9116,0.5796
+XGBoost,v2 → v3,0.1995,0.5034,0.8855,0.5194
+XGBoost,Execução nova,0.1995,0.5595,0.9381,0.6394
+XGBoost,Composição nova,0.1995,0.5107,0.9173,0.5958
+Random Forest sem janelas,v2 → v3,0.1995,0.3423,0.6741,0.3346
+Random Forest sem janelas,Execução nova,0.1995,0.3571,0.7009,0.3488
+Random Forest sem janelas,Composição nova,0.1995,0.3335,0.6804,0.3420
+Regra de limiares,v2 → v3,0.1995,0.3752,0.7782,0.4124
+Regra de limiares,Execução nova,0.1995,0.3690,0.8076,0.4497
+Regra de limiares,Composição nova,0.1995,0.3408,0.7940,0.4436
