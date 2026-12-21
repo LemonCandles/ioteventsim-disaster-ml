@@ -1,0 +1,61 @@
+modelo,avaliação,janela,classe,precisão,revocação,F1,consultas
+Random Forest,Execução nova,60 s,normal,0.9315,0.9619,0.9465,45434
+Random Forest,Execução nova,60 s,pre_disaster,0.7791,0.8325,0.8049,17622
+Random Forest,Execução nova,60 s,disaster,0.8367,0.8672,0.8516,25640
+Random Forest,Execução nova,60 s,post_disaster,0.8811,0.6644,0.7575,14727
+Random Forest,Execução nova,60 s,crise prevista como normal,,0.0554,,57989
+Random Forest,Execução nova,30 s + 180 s,normal,0.9448,0.9688,0.9567,45434
+Random Forest,Execução nova,30 s + 180 s,pre_disaster,0.8148,0.8473,0.8308,17622
+Random Forest,Execução nova,30 s + 180 s,disaster,0.8576,0.8787,0.8680,25640
+Random Forest,Execução nova,30 s + 180 s,post_disaster,0.9295,0.7727,0.8439,14727
+Random Forest,Execução nova,30 s + 180 s,crise prevista como normal,,0.0443,,57989
+Random Forest,Execução nova,30 s + 300 s,normal,0.9487,0.9686,0.9586,45434
+Random Forest,Execução nova,30 s + 300 s,pre_disaster,0.8470,0.8510,0.8490,17622
+Random Forest,Execução nova,30 s + 300 s,disaster,0.8632,0.8858,0.8744,25640
+Random Forest,Execução nova,30 s + 300 s,post_disaster,0.9580,0.8467,0.8989,14727
+Random Forest,Execução nova,30 s + 300 s,crise prevista como normal,,0.0411,,57989
+Random Forest,Composição nova,60 s,normal,0.9246,0.9305,0.9275,45434
+Random Forest,Composição nova,60 s,pre_disaster,0.7000,0.7849,0.7400,17622
+Random Forest,Composição nova,60 s,disaster,0.8194,0.8586,0.8386,25640
+Random Forest,Composição nova,60 s,post_disaster,0.8237,0.6194,0.7071,14727
+Random Forest,Composição nova,60 s,crise prevista como normal,,0.0594,,57989
+Random Forest,Composição nova,30 s + 180 s,normal,0.9249,0.9213,0.9231,45434
+Random Forest,Composição nova,30 s + 180 s,pre_disaster,0.7198,0.7388,0.7292,17622
+Random Forest,Composição nova,30 s + 180 s,disaster,0.8080,0.8724,0.8389,25640
+Random Forest,Composição nova,30 s + 180 s,post_disaster,0.8683,0.7308,0.7937,14727
+Random Forest,Composição nova,30 s + 180 s,crise prevista como normal,,0.0586,,57989
+Random Forest,Composição nova,30 s + 300 s,normal,0.8837,0.8934,0.8885,45434
+Random Forest,Composição nova,30 s + 300 s,pre_disaster,0.7311,0.6451,0.6854,17622
+Random Forest,Composição nova,30 s + 300 s,disaster,0.7686,0.8627,0.8129,25640
+Random Forest,Composição nova,30 s + 300 s,post_disaster,0.9188,0.8209,0.8671,14727
+Random Forest,Composição nova,30 s + 300 s,crise prevista como normal,,0.0921,,57989
+SVM,Execução nova,60 s,normal,0.8870,0.9632,0.9235,45434
+SVM,Execução nova,60 s,pre_disaster,0.7338,0.7291,0.7315,17622
+SVM,Execução nova,60 s,disaster,0.8512,0.8435,0.8474,25640
+SVM,Execução nova,60 s,post_disaster,0.8717,0.6610,0.7519,14727
+SVM,Execução nova,60 s,crise prevista como normal,,0.0962,,57989
+SVM,Composição nova,60 s,normal,0.8805,0.9484,0.9132,45434
+SVM,Composição nova,60 s,pre_disaster,0.6955,0.7002,0.6978,17622
+SVM,Composição nova,60 s,disaster,0.8356,0.8377,0.8367,25640
+SVM,Composição nova,60 s,post_disaster,0.8250,0.6183,0.7069,14727
+SVM,Composição nova,60 s,crise prevista como normal,,0.1009,,57989
+SVM,Execução nova,30 s + 300 s,normal,0.9090,0.9746,0.9407,45434
+SVM,Execução nova,30 s + 300 s,pre_disaster,0.8193,0.7928,0.8058,17622
+SVM,Execução nova,30 s + 300 s,disaster,0.9185,0.8533,0.8847,25640
+SVM,Execução nova,30 s + 300 s,post_disaster,0.9412,0.8844,0.9119,14727
+SVM,Execução nova,30 s + 300 s,crise prevista como normal,,0.0764,,57989
+SVM,Composição nova,30 s + 300 s,normal,0.8438,0.9510,0.8942,45434
+SVM,Composição nova,30 s + 300 s,pre_disaster,0.7221,0.5717,0.6382,17622
+SVM,Composição nova,30 s + 300 s,disaster,0.8896,0.8216,0.8543,25640
+SVM,Composição nova,30 s + 300 s,post_disaster,0.8855,0.8767,0.8811,14727
+SVM,Composição nova,30 s + 300 s,crise prevista como normal,,0.1379,,57989
+SVM,Execução nova,30 s + 180 s,normal,0.9111,0.9776,0.9432,45434
+SVM,Execução nova,30 s + 180 s,pre_disaster,0.8162,0.7952,0.8056,17622
+SVM,Execução nova,30 s + 180 s,disaster,0.9105,0.8485,0.8784,25640
+SVM,Execução nova,30 s + 180 s,post_disaster,0.9186,0.8491,0.8825,14727
+SVM,Execução nova,30 s + 180 s,crise prevista como normal,,0.0747,,57989
+SVM,Composição nova,30 s + 180 s,normal,0.8851,0.9514,0.9171,45434
+SVM,Composição nova,30 s + 180 s,pre_disaster,0.7475,0.7037,0.7250,17622
+SVM,Composição nova,30 s + 180 s,disaster,0.8873,0.8414,0.8637,25640
+SVM,Composição nova,30 s + 180 s,post_disaster,0.8886,0.8258,0.8560,14727
+SVM,Composição nova,30 s + 180 s,crise prevista como normal,,0.0968,,57989

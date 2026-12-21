@@ -265,14 +265,8 @@ def _f1_macro(confusao, usadas):
     return np.divide(2 * acertos, total, out=np.zeros(acertos.shape), where=total > 0)[..., usadas].mean(axis=-1)
 
 
-def intervalos_f1(real, previsoes, execucao, referencia=None, estrato=None, classes=None, sorteios=10_000, semente=42):
-    """F1 macro com intervalo de 95% por bootstrap de execuções inteiras, e diferença para ``referencia``.
-
-    ``previsoes`` é um dicionário {nome: série de previsões}. Cada sorteio escolhe execuções com repetição, as mesmas
-    para todas as previsões, então a diferença entre duas delas é pareada. Com ``estrato`` (a composição, na v3), o
-    sorteio mantém a quantidade de execuções de cada grupo. Os modelos não são treinados de novo: o intervalo mede a
-    variação entre execuções de teste, e não a do treino. ``classes`` limita a média às classes presentes nos dados.
-    """
+def _f1_sorteado(real, previsoes, execucao, estrato, classes, sorteios, semente):
+    """F1 macro de cada previsão e o F1 em cada sorteio de execuções inteiras, os mesmos sorteios para todas."""
     usadas = [CLASSES.index(c) for c in classes or CLASSES]
     codigo = {c: i for i, c in enumerate(CLASSES)}
     real, execucao = pd.Series(real).map(codigo), pd.Series(execucao)
@@ -292,6 +286,18 @@ def intervalos_f1(real, previsoes, execucao, referencia=None, estrato=None, clas
 
     valor = {nome: _f1_macro(c.sum(axis=0), usadas) for nome, c in confusoes.items()}
     sorteado = {nome: _f1_macro(np.tensordot(vezes, c, axes=1), usadas) for nome, c in confusoes.items()}
+    return valor, sorteado
+
+
+def intervalos_f1(real, previsoes, execucao, referencia=None, estrato=None, classes=None, sorteios=10_000, semente=42):
+    """F1 macro com intervalo de 95% por bootstrap de execuções inteiras, e diferença para ``referencia``.
+
+    ``previsoes`` é um dicionário {nome: série de previsões}. Cada sorteio escolhe execuções com repetição, as mesmas
+    para todas as previsões, então a diferença entre duas delas é pareada. Com ``estrato`` (a composição, na v3), o
+    sorteio mantém a quantidade de execuções de cada grupo. Os modelos não são treinados de novo: o intervalo mede a
+    variação entre execuções de teste, e não a do treino. ``classes`` limita a média às classes presentes nos dados.
+    """
+    valor, sorteado = _f1_sorteado(real, previsoes, execucao, estrato, classes, sorteios, semente)
     linhas = {}
     for nome in previsoes:
         linhas[nome] = {"F1 (macro)": valor[nome]}
@@ -301,6 +307,25 @@ def intervalos_f1(real, previsoes, execucao, referencia=None, estrato=None, clas
             linhas[nome]["diferença"] = valor[nome] - valor[referencia]
             linhas[nome]["dif. de"], linhas[nome]["dif. até"] = np.percentile(diferenca, [2.5, 97.5])
     return pd.DataFrame(linhas).T
+
+
+def estabilidade_escolha(real, previsoes, execucao, estrato=None, sorteios=10_000, semente=42):
+    """Fração dos sorteios de execuções em que cada configuração seria a escolhida, por regra de escolha.
+
+    ``previsoes`` é um dicionário {(avaliação, configuração): série de previsões}, com as mesmas consultas em todas as
+    avaliações. Cada sorteio é o de ``intervalos_f1`` e vale para todas as previsões. As regras: a maior nota em cada
+    avaliação, a maior média das avaliações e o maior pior caso (a menor nota entre as avaliações). Uma fração alta
+    mostra uma escolha estável; frações divididas entre várias configurações, um empate que os dados não desfazem.
+    """
+    _, sorteado = _f1_sorteado(real, previsoes, execucao, estrato, None, sorteios, semente)
+    avaliacoes = list(dict.fromkeys(av for av, _ in previsoes))
+    configuracoes = list(dict.fromkeys(c for _, c in previsoes))
+    notas = np.stack([np.stack([sorteado[(av, c)] for c in configuracoes], axis=1) for av in avaliacoes])
+    regras = {av: notas[i] for i, av in enumerate(avaliacoes)}
+    regras |= {"média": notas.mean(axis=0), "pior caso": notas.min(axis=0)}
+    frequencia = {regra: np.bincount(n.argmax(axis=1), minlength=len(configuracoes)) / sorteios
+                  for regra, n in regras.items()}
+    return pd.DataFrame(frequencia, index=pd.Index(configuracoes, name="configuração"))
 
 
 def recorte_transicoes(real, previsoes, em_transicao):

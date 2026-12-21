@@ -15,7 +15,7 @@ from sklearn.metrics import f1_score
 
 import comum
 from classificadores import COLUNAS_REGRA, MODELOS, REGRA, montar, prever
-from comum import CLASSES, conferir_atributos, intervalos_f1
+from comum import CLASSES, conferir_atributos, estabilidade_escolha, intervalos_f1
 from deteccao import alarmes_falsos, atrasos, atrasos_por_fase, medir_deteccao, resumir_atrasos
 from janelas import (TIMEOUT_S, adicionar_atributos_janela, carregar_com_janelas, carregar_com_roteiro, colunas_janela,
                      colunas_mudanca, instante_decisao)
@@ -302,14 +302,18 @@ def treino():
         self.assertEqual(len(resumos), 1)
 
 
+def bom_e_ruim():
+    """Dez execuções de 40 consultas e duas previsões; a ruim erra tudo o que a boa erra, e mais."""
+    rng = np.random.default_rng(1)
+    real = pd.Series(rng.choice(CLASSES, 400))
+    erra = pd.Series(rng.random(400) < np.repeat(rng.uniform(0, 0.6, 10), 40))
+    return (real, pd.Series(np.arange(400) // 40), real.where(~erra, "normal"),
+            real.where(~erra & (rng.random(400) > 0.3), "disaster"))
+
+
 class Intervalos(unittest.TestCase):
     def setUp(self):
-        rng = np.random.default_rng(1)
-        self.real = pd.Series(rng.choice(CLASSES, 400))
-        self.execucao = pd.Series(np.arange(400) // 40)
-        erra = pd.Series(rng.random(400) < np.repeat(rng.uniform(0, 0.6, 10), 40))
-        self.bom = self.real.where(~erra, "normal")
-        self.ruim = self.real.where(~erra & (rng.random(400) > 0.3), "disaster")
+        self.real, self.execucao, self.bom, self.ruim = bom_e_ruim()
 
     def test_igual_ao_sklearn_e_contem_o_valor(self):
         tabela = intervalos_f1(self.real, {"bom": self.bom, "ruim": self.ruim}, self.execucao, referencia="ruim")
@@ -331,6 +335,28 @@ class Intervalos(unittest.TestCase):
         """Uma execução por grupo: sorteando dentro dos grupos, sai sempre o mesmo conjunto."""
         linha = intervalos_f1(self.real, {"m": self.bom}, self.execucao, estrato=self.execucao).loc["m"]
         self.assertAlmostEqual(linha["de"], linha["até"])
+
+
+class EstabilidadeEscolha(unittest.TestCase):
+    def test_melhor_em_tudo_vence_todos_os_sorteios(self):
+        real, execucao, bom, ruim = bom_e_ruim()
+        previsoes = {(av, nome): prev for av in ("a", "b") for nome, prev in (("bom", bom), ("ruim", ruim))}
+        tabela = estabilidade_escolha(real, previsoes, execucao, sorteios=500)
+        self.assertEqual(list(tabela.columns), ["a", "b", "média", "pior caso"])
+        self.assertTrue((tabela.sum() == 1).all())
+        self.assertTrue((tabela.loc["bom"] == 1).all())
+
+    def test_media_e_pior_caso_escolhem_diferente(self):
+        """Perfeito numa avaliação e fraco na outra vence pela média; o regular nas duas, pelo pior caso."""
+        real = pd.Series(CLASSES * 5)
+        regular = pd.Series(["normal", "normal", "disaster", "post_disaster"] * 5)  # F1 0,667
+        fraco = pd.Series(["normal", "normal", "normal", "post_disaster"] * 5)  # F1 0,375
+        previsoes = {("a", "irregular"): real, ("b", "irregular"): fraco,
+                     ("a", "regular"): regular, ("b", "regular"): regular}
+        tabela = estabilidade_escolha(real, previsoes, pd.Series(np.arange(20) // 4), sorteios=50)
+        self.assertEqual(tabela["média"].idxmax(), "irregular")
+        self.assertEqual(tabela["pior caso"].idxmax(), "regular")
+        self.assertEqual(tabela.loc["regular", "pior caso"], 1)
 
 
 def sequencia(previstos, reais, ordem=1, inicio_s=0):

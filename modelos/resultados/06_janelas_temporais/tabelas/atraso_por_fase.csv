@@ -1,0 +1,49 @@
+modelo,avaliação,janela,fase,mudanças,atraso mediano (s),reconhecidas em 60 s,nunca reconhecidas
+Random Forest,Execução nova,60 s,disaster,456,47.5529,0.7346,0.0000
+Random Forest,Execução nova,60 s,normal,86,81.3952,0.2326,0.0000
+Random Forest,Execução nova,60 s,post_disaster,284,85.9552,0.2606,0.0035
+Random Forest,Execução nova,60 s,pre_disaster,267,53.4719,0.6442,0.0000
+Random Forest,Execução nova,30 s + 300 s,disaster,456,45.4057,0.7807,0.0000
+Random Forest,Execução nova,30 s + 300 s,normal,86,73.5182,0.2326,0.0000
+Random Forest,Execução nova,30 s + 300 s,post_disaster,284,55.4892,0.5739,0.0000
+Random Forest,Execução nova,30 s + 300 s,pre_disaster,267,43.9048,0.8090,0.0000
+Random Forest,Execução nova,30 s + 180 s,disaster,456,46.4702,0.7654,0.0000
+Random Forest,Execução nova,30 s + 180 s,normal,86,73.5310,0.2558,0.0000
+Random Forest,Execução nova,30 s + 180 s,post_disaster,284,67.4829,0.4401,0.0000
+Random Forest,Execução nova,30 s + 180 s,pre_disaster,267,45.2036,0.8015,0.0000
+Random Forest,Composição nova,60 s,disaster,456,48.3640,0.7018,0.0000
+Random Forest,Composição nova,60 s,normal,86,175.0393,0.0000,0.0000
+Random Forest,Composição nova,60 s,post_disaster,284,89.2121,0.2148,0.0141
+Random Forest,Composição nova,60 s,pre_disaster,267,54.4612,0.6067,0.0000
+Random Forest,Composição nova,30 s + 300 s,disaster,456,45.7436,0.7807,0.0000
+Random Forest,Composição nova,30 s + 300 s,normal,86,297.2335,0.0000,0.3605
+Random Forest,Composição nova,30 s + 300 s,post_disaster,284,63.0460,0.4789,0.0000
+Random Forest,Composição nova,30 s + 300 s,pre_disaster,267,47.4229,0.7603,0.0000
+Random Forest,Composição nova,30 s + 180 s,disaster,456,47.6561,0.7390,0.0000
+Random Forest,Composição nova,30 s + 180 s,normal,86,180.9012,0.0000,0.0000
+Random Forest,Composição nova,30 s + 180 s,post_disaster,284,76.5119,0.3310,0.0000
+Random Forest,Composição nova,30 s + 180 s,pre_disaster,267,47.4221,0.7266,0.0000
+SVM,Execução nova,60 s,disaster,456,51.7755,0.6009,0.0000
+SVM,Execução nova,60 s,normal,86,109.0358,0.0233,0.0000
+SVM,Execução nova,60 s,post_disaster,284,83.5395,0.2993,0.0000
+SVM,Execução nova,60 s,pre_disaster,267,88.4963,0.1610,0.0000
+SVM,Execução nova,30 s + 300 s,disaster,456,50.5176,0.6732,0.0000
+SVM,Execução nova,30 s + 300 s,normal,86,82.5596,0.0930,0.0000
+SVM,Execução nova,30 s + 300 s,post_disaster,284,50.5352,0.6549,0.0000
+SVM,Execução nova,30 s + 300 s,pre_disaster,267,70.4629,0.3146,0.0000
+SVM,Execução nova,30 s + 180 s,disaster,456,49.7986,0.6974,0.0000
+SVM,Execução nova,30 s + 180 s,normal,86,77.9446,0.2442,0.0000
+SVM,Execução nova,30 s + 180 s,post_disaster,284,54.3708,0.5704,0.0000
+SVM,Execução nova,30 s + 180 s,pre_disaster,267,69.4315,0.3146,0.0000
+SVM,Composição nova,60 s,disaster,456,53.9304,0.5746,0.0000
+SVM,Composição nova,60 s,normal,86,150.2425,0.0000,0.0000
+SVM,Composição nova,60 s,post_disaster,284,86.5318,0.2570,0.0070
+SVM,Composição nova,60 s,pre_disaster,267,90.0292,0.1348,0.0000
+SVM,Composição nova,30 s + 300 s,disaster,456,51.4652,0.6425,0.0000
+SVM,Composição nova,30 s + 300 s,normal,86,148.4743,0.0000,0.0000
+SVM,Composição nova,30 s + 300 s,post_disaster,284,51.8820,0.5915,0.0000
+SVM,Composição nova,30 s + 300 s,pre_disaster,267,73.4229,0.2509,0.0000
+SVM,Composição nova,30 s + 180 s,disaster,456,52.0283,0.6447,0.0000
+SVM,Composição nova,30 s + 180 s,normal,86,145.8422,0.0000,0.0000
+SVM,Composição nova,30 s + 180 s,post_disaster,284,61.4833,0.4930,0.0000
+SVM,Composição nova,30 s + 180 s,pre_disaster,267,73.1025,0.2659,0.0000
