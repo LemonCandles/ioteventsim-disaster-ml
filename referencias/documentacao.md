@@ -1034,14 +1034,14 @@ Tamanho das janelas na v3: 25 configurações (janelas únicas de 15 a 300 s, co
 | 30 s + 180 s | 0,87 | **0,82** | 0,88 | **0,84** |
 | 30 s + 300 s | **0,90** | 0,81 | **0,89** | 0,82 |
 
-- **Combinar uma janela de 30 s com uma de 120 ou 180 s ganha nas duas avaliações e nos dois modelos** (+0,02 a +0,06), com reação mais rápida e menos trocas de previsão. O ganho maior está no pós-desastre: o atraso mediano cai de 86 s para 67 s.
-- **Janelas longas demais decoram a sequência das fases.** Com 300 s, o ganho em execução nova quase some em composição nova, e muitos sensores deixam de reconhecer a volta ao normal.
+- **Combinar uma janela de 30 s com uma de 120 ou 180 s ganha nas duas avaliações** no Random Forest (+0,02 a +0,03). No SVM, só 30 s + 180 s foi testada, e também ganha nas duas (+0,06 e +0,05). A combinação vem com reação mais rápida e menos trocas de previsão. O ganho maior está no pós-desastre: o atraso mediano cai de 86 s para 67 s.
+- **Janelas longas demais decoram a sequência das fases.** Com 300 s, o ganho em execução nova quase some em composição nova, e, no Random Forest, muitos sensores deixam de reconhecer a volta ao normal.
 - **Sozinha, nenhuma janela supera a de 60 s**, e as medidas de mudança acrescentam pouco (cerca de +0,01 com janelas curtas).
 - **A regra de escolha decide.** Sorteando execuções, a maior média das duas avaliações escolhe 30 s + 300 s em 82% das vezes, e o maior pior caso escolhe 30 s + 180 s em 73% (`estabilidade_escolha.csv`).
 
-**Execuções inéditas** (seção 3.5). A regra escrita antes da coleta, a maior média, levou 30 s + 300 s ao teste. O ganho sobre a janela de 60 s foi confirmado em execução nova (+0,050, de 0,035 a 0,069) e não em composição nova (+0,001, de −0,022 a 0,025); lá, 60% dos sensores nunca reconheceram a volta ao normal. A janela de 60 s manteve o resultado da v3 (Random Forest 0,84 e 0,81) e ficou 0,21 a 0,22 acima da regra de limiares (`intervalos_execucoes_ineditas.csv`, `metricas_execucoes_ineditas.csv`).
+**Execuções inéditas** (seção 3.5). A regra escrita antes da coleta, a maior média, levou 30 s + 300 s ao teste. Na medida principal, a do Random Forest, o ganho sobre a janela de 60 s foi confirmado em execução nova (+0,051, de 0,035 a 0,069) e não em composição nova (+0,001, de −0,022 a 0,025); lá, 60% dos sensores nunca reconheceram a volta ao normal. No SVM, medida secundária, o ganho aparece nas duas avaliações (+0,069, de 0,054 a 0,087, e +0,023, de 0,004 a 0,044), e todos os sensores reconheceram a volta ao normal. A janela de 60 s manteve o resultado da v3 (Random Forest 0,84 e 0,81) e ficou 0,21 a 0,22 acima da regra de limiares (`intervalos_execucoes_ineditas.csv`, `metricas_execucoes_ineditas.csv`).
 
-A configuração recomendada continua a de 60 s (`JANELAS_FINAIS`). As combinações de 30 s com 120 ou 180 s ficam como hipótese: ganharam na v3, mas não passaram por execuções inéditas.
+A configuração recomendada continua a de 60 s (`JANELAS_FINAIS`): a medida principal não confirmou o ganho nas duas avaliações, e o do SVM, secundário, não muda essa decisão. As combinações de 30 s com 120 ou 180 s ficam como hipótese: ganharam na v3, mas não passaram por execuções inéditas.
 
 ### 9.9 Executar um notebook só
 
