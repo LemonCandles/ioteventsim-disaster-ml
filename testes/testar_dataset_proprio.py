@@ -169,6 +169,12 @@ class Etapas(NaPasta):
             argumentos.function(argumentos)
             return {nome: getattr(reproduzir, nome).call_args_list for nome in trocas}
 
+    def test_instalacao_do_simulador_pode_ser_repetida(self):
+        """Sem a opção, o uv recusa um ambiente que já existe, como o de uma instalação interrompida."""
+        comandos = [chamada.args for chamada in self.rodar("simulador", run=None)["run"]]
+        (ambiente,) = [comando for comando in comandos if comando[:2] == ("uv", "venv")]
+        self.assertIn("--allow-existing", ambiente)
+
     def test_opcoes_do_gerador(self):
         casos = {(): [], ("--repetitions", "2", "--seed", "5"): ["--repetitions", "2", "--seed", "5"],
                  ("--test",): ["--repetitions", "1", "--time-scale", "0.3"],

@@ -66,7 +66,8 @@ def simulador():
     if not SIMULATOR.exists():
         run("git", "clone", SIMULATOR_URL, SIMULATOR)
     run("git", "-C", SIMULATOR, "checkout", "--quiet", SIMULATOR_COMMIT)
-    run("uv", "venv", "--python", "3.12", cwd=SIMULATOR)
+    # Sem --allow-existing, o uv para se o ambiente já existe, e uma instalação interrompida não poderia ser repetida.
+    run("uv", "venv", "--allow-existing", "--python", "3.12", cwd=SIMULATOR)
     run("uv", "pip", "install", ".", cwd=SIMULATOR)
 
 
