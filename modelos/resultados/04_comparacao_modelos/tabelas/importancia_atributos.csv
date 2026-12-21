@@ -1,0 +1,15 @@
+,queda média no F1 macro
+pressure,0.0007
+available,0.0020
+latencia_media_60s,0.0054
+disponibilidade_60s,0.0062
+latency_ms,0.0065
+drop_rate,0.0068
+temp_media_60s,0.0073
+temperature,0.0101
+gw_latencia_mediana_60s,0.0141
+gw_temp_media_60s,0.0266
+gw_falhas_60s,0.0536
+battery_rate_pp_min,0.0661
+gw_temp_max_60s,0.1105
+gw_taxa_bateria_media_60s,0.1479

@@ -1,0 +1,57 @@
+representação,conjunto,modelo,F1 (macro),acurácia
+Consulta isolada,Sensores,Árvore de Decisão,0.3299,0.3683
+Consulta isolada,Sensores,Random Forest,0.3390,0.3890
+Consulta isolada,Sensores,Regressão Logística,0.2163,0.3752
+Consulta isolada,Sensores,KNN,0.2809,0.3838
+Consulta isolada,Sensores,SVM,0.3139,0.4336
+Consulta isolada,Sensores,Gradient Boosting,0.3431,0.4587
+Consulta isolada,Sensores,XGBoost,0.3450,0.4485
+Consulta isolada,Sensores + bateria,Árvore de Decisão,0.4771,0.4871
+Consulta isolada,Sensores + bateria,Random Forest,0.5180,0.5583
+Consulta isolada,Sensores + bateria,Regressão Logística,0.3926,0.4994
+Consulta isolada,Sensores + bateria,KNN,0.4349,0.5084
+Consulta isolada,Sensores + bateria,SVM,0.4299,0.5131
+Consulta isolada,Sensores + bateria,Gradient Boosting,0.5069,0.5441
+Consulta isolada,Sensores + bateria,XGBoost,0.5099,0.5434
+Consulta isolada,Sensores + rede,Árvore de Decisão,0.3962,0.4197
+Consulta isolada,Sensores + rede,Random Forest,0.4403,0.4890
+Consulta isolada,Sensores + rede,Regressão Logística,0.4293,0.5124
+Consulta isolada,Sensores + rede,KNN,0.4197,0.4912
+Consulta isolada,Sensores + rede,SVM,0.4533,0.5342
+Consulta isolada,Sensores + rede,Gradient Boosting,0.4682,0.5369
+Consulta isolada,Sensores + rede,XGBoost,0.4541,0.5160
+Consulta isolada,Sensores + rede + bateria,Árvore de Decisão,0.4902,0.4972
+Consulta isolada,Sensores + rede + bateria,Random Forest,0.5593,0.5893
+Consulta isolada,Sensores + rede + bateria,Regressão Logística,0.4976,0.5739
+Consulta isolada,Sensores + rede + bateria,KNN,0.4820,0.5433
+Consulta isolada,Sensores + rede + bateria,SVM,0.5312,0.5949
+Consulta isolada,Sensores + rede + bateria,Gradient Boosting,0.5438,0.5694
+Consulta isolada,Sensores + rede + bateria,XGBoost,0.5470,0.5701
+Com janelas de 60 s,Sensores,Árvore de Decisão,0.6059,0.6459
+Com janelas de 60 s,Sensores,Random Forest,0.6809,0.7240
+Com janelas de 60 s,Sensores,Regressão Logística,0.6484,0.6956
+Com janelas de 60 s,Sensores,KNN,0.6596,0.7108
+Com janelas de 60 s,Sensores,SVM,0.6638,0.7147
+Com janelas de 60 s,Sensores,Gradient Boosting,0.6574,0.6971
+Com janelas de 60 s,Sensores,XGBoost,0.6419,0.6853
+Com janelas de 60 s,Sensores + bateria,Árvore de Decisão,0.7230,0.7465
+Com janelas de 60 s,Sensores + bateria,Random Forest,0.7856,0.8101
+Com janelas de 60 s,Sensores + bateria,Regressão Logística,0.7748,0.8063
+Com janelas de 60 s,Sensores + bateria,KNN,0.7442,0.7804
+Com janelas de 60 s,Sensores + bateria,SVM,0.7942,0.8229
+Com janelas de 60 s,Sensores + bateria,Gradient Boosting,0.7772,0.8028
+Com janelas de 60 s,Sensores + bateria,XGBoost,0.7667,0.7925
+Com janelas de 60 s,Sensores + rede,Árvore de Decisão,0.6736,0.7036
+Com janelas de 60 s,Sensores + rede,Random Forest,0.7472,0.7864
+Com janelas de 60 s,Sensores + rede,Regressão Logística,0.7180,0.7562
+Com janelas de 60 s,Sensores + rede,KNN,0.7302,0.7698
+Com janelas de 60 s,Sensores + rede,SVM,0.7573,0.7935
+Com janelas de 60 s,Sensores + rede,Gradient Boosting,0.7348,0.7672
+Com janelas de 60 s,Sensores + rede,XGBoost,0.7293,0.7665
+Com janelas de 60 s,Sensores + rede + bateria,Árvore de Decisão,0.7223,0.7463
+Com janelas de 60 s,Sensores + rede + bateria,Random Forest,0.7995,0.8237
+Com janelas de 60 s,Sensores + rede + bateria,Regressão Logística,0.7877,0.8166
+Com janelas de 60 s,Sensores + rede + bateria,KNN,0.7619,0.7947
+Com janelas de 60 s,Sensores + rede + bateria,SVM,0.8069,0.8324
+Com janelas de 60 s,Sensores + rede + bateria,Gradient Boosting,0.7880,0.8119
+Com janelas de 60 s,Sensores + rede + bateria,XGBoost,0.7719,0.7991

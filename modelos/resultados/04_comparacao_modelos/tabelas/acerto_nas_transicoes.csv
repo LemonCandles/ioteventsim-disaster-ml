@@ -1,0 +1,9 @@
+modelo,consultas em transição,acerto em transição,acerto fora,erros em transição
+SVM,0.2129,0.4582,0.9335,0.6879
+Random Forest,0.2129,0.5842,0.8885,0.5021
+Gradient Boosting,0.2129,0.6055,0.8677,0.4465
+Regressão Logística,0.2129,0.5209,0.8966,0.5561
+XGBoost,0.2129,0.5905,0.8556,0.4340
+KNN,0.2129,0.4390,0.8909,0.5817
+Árvore de Decisão,0.2129,0.5850,0.7899,0.3482
+Random Forest sem janelas,0.2129,0.3874,0.6439,0.3175

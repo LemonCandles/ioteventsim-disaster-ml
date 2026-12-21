@@ -1,0 +1,8 @@
+,F1 macro (padrão),F1 macro (ajustado),diferença
+Árvore de Decisão,0.7223,0.7556,0.0333
+Random Forest,0.7995,0.8124,0.0129
+Regressão Logística,0.7877,0.7990,0.0113
+KNN,0.7619,0.7621,0.0002
+SVM,0.8069,0.8124,0.0055
+Gradient Boosting,0.7880,0.7747,-0.0133
+XGBoost,0.7719,0.7883,0.0165

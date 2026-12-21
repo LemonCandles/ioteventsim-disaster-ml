@@ -1,0 +1,8 @@
+,normal,pre_disaster,disaster,post_disaster
+SVM,0.9372,0.7649,0.7907,0.7567
+Random Forest,0.9500,0.7692,0.8021,0.7282
+Regressão Logística,0.9433,0.7477,0.7504,0.7547
+XGBoost,0.9444,0.7308,0.7945,0.6837
+Gradient Boosting,0.9375,0.7134,0.7618,0.6861
+KNN,0.9223,0.6865,0.7760,0.6636
+Árvore de Decisão,0.9353,0.7216,0.7412,0.6241

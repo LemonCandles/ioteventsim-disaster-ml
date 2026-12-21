@@ -1,0 +1,9 @@
+,papel,normal,pre_disaster,disaster,post_disaster
+consulta isolada,Controle,0.8263,0.0287,0.0499,0.0254
+consulta isolada,Degradação,0.7950,0.7402,0.8206,0.7272
+consulta isolada,Falha de rede,0.8980,0.8000,0.8058,0.7212
+consulta isolada,Falha energética,0.9489,0.8555,0.3366,1.0000
+com janelas (ajustado),Controle,0.9845,0.7087,0.8191,0.5520
+com janelas (ajustado),Degradação,0.9640,0.7808,0.8905,0.7300
+com janelas (ajustado),Falha de rede,0.9712,0.8000,0.8350,0.7426
+com janelas (ajustado),Falha energética,0.9167,0.8613,0.7896,0.8406
