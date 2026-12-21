@@ -286,7 +286,8 @@ def build_rows(plan, records, run_id, scenario_id):
         event_name, event_type = current_event(plan.events_by_uri[uri], elapsed, initial)
         row = {field: "" for field in FIELDS}
         row.update(
-            timestamp=datetime.fromtimestamp(sent_ns / 1e9, timezone.utc).isoformat(),
+            # Sempre com microssegundos: sem timespec, um envio num segundo exato sairia sem fração, em outro formato.
+            timestamp=datetime.fromtimestamp(sent_ns / 1e9, timezone.utc).isoformat(timespec="microseconds"),
             run_id=run_id, device_id=device["device_id"], gateway_id=device["gateway_id"],
             latitude=device["coordinate"]["latitude"], longitude=device["coordinate"]["longitude"],
             drop_rate=sum(history[uri]) / len(history[uri]), drop_window_n=len(history[uri]),

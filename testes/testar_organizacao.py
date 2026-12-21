@@ -96,6 +96,13 @@ class Coleta(unittest.TestCase):
         self.assertEqual(registro["excluded_rows"]["before_t0"],
                          registro["devices"] * ANTES_S // INTERVALO_S)
 
+    def test_horario_sempre_com_microssegundos(self):
+        # Um formato só: o pandas deduz o formato da primeira linha e recusa uma consulta enviada num segundo exato.
+        linhas, _ = self.organizar()
+        self.assertTrue(any(linha["sent_time"] % 10**9 == 0 for linha in linhas))
+        for linha in linhas:
+            self.assertRegex(linha["timestamp"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00$")
+
     def test_sem_resposta_vira_ausencia(self):
         linhas, _ = self.organizar()
         perdidas = [linha for linha in linhas if not linha["available"]]
